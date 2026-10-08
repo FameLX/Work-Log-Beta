@@ -2,8 +2,8 @@
 
 A single-file work tracker that runs entirely in the browser. No server, no install, no build step for users. Entries are stored in the browser's `localStorage`, and can optionally sync to Google Calendar, Google Tasks and (across devices) Google Drive.
 
-| Site           | URL                                     | Source                             |
-| -------------- | --------------------------------------- | ---------------------------------- |
+| Site           | URL                                     | Source                               |
+| -------------- | --------------------------------------- | ------------------------------------ |
 | Production     | https://famelx.github.io/Work-Log/      | `1. Project/Work Log/worklog.html` |
 | Beta (staging) | https://famelx.github.io/Work-Log-Beta/ | `1. Project/Work Log Dev/`         |
 
@@ -28,16 +28,6 @@ Google sign-in tokens last about an hour, so reconnect when prompted. Anything t
 
 ## Repository layout
 
-```
-index.html                     Built page served by BOTH Pages sites
-build.ps1                      Builds index.html from the dev source
-1. Project/Work Log/           Production file (worklog.html) and its backups
-1. Project/Work Log Dev/       Development source: html + css + js
-1. Project/Work Log Shared/    Read-only shared view
-1. Project/Work Log AI Proxy/  AI proxy utility
-PROJECT_BACKUP/                Timestamped worklog backups
-```
-
 Only Work Log files belong here (see `.gitignore`, an allow-list). This repo is public.
 
 ## Development
@@ -54,7 +44,7 @@ This inlines the CSS and JS into `index.html`. Do not edit `index.html` by hand.
 
 ### Release flow
 
-1. Edit the dev source, bump the version (topbar pill, comment on line 1 of the html, and the `CHANGELOG` in the js).
+1. Edit the dev source, bump the dev version (topbar pill, comment on line 1 of the html, and the `CHANGELOG` in the js). Dev uses plain whole numbers (v1, v2, v3, …) from 2026-10-08; production keeps its own `vMAJOR.MINOR.PATCH` and gets a new number only at promotion.
 2. Save a timestamped copy to `PROJECT_BACKUP/` (`YYYY-MM-DD_HHMM_vX.Y.Z_name`); prune backups older than 10 days.
 3. Run `.\build.ps1`, commit, and `git push beta main`.
 4. Test on the beta site.
@@ -75,7 +65,3 @@ Dev and production share one GitHub Pages origin, so dev uses the `wl2dev_` stor
 ## Data
 
 Entries live in `localStorage` under `wl2_*` keys (`wl2dev_*` on beta). Main keys: `wl2_entries`, `wl2_archived`, `wl2_trash`, `wl2_custom_types`, `wl2_type_colors`, `wl2_type_gcal_ids`, `wl2_ui_colors`. Entry ids are creation timestamps. Synced entries carry `gcalEventId` / `gtaskId` once pushed to Google.
-
-## Security
-
-Never commit OAuth client secrets, API keys or exported data to this public repo.

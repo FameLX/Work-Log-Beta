@@ -5375,15 +5375,16 @@ function saveSettings() {
 // ── Changelog ──────────────────────────────────────────────────────────────
 const CHANGELOG = [
   {
-    version: "v1.10.0",
+    version: "v1",
     date: "October 8, 2026",
     latest: true,
     items: [
-      "Year view now shows archived entries as faded rings in their type colour (days that also have active entries keep the solid dot); hover a day to see how many are archived. An Archived button next to Month/Year turns the rings on or off",
+      "Dev builds now use plain whole-number versions (v1, v2, v3, …), separate from production's own numbering. Earlier entries below are labelled \"old\" and used the previous scheme",
+      "Year view shows archived entries as faded rings in their type colour (days that also have active entries keep the solid dot); hover a day to see how many are archived. An Archived button next to Month/Year turns the rings on or off",
     ],
   },
   {
-    version: "v1.9.6",
+    version: "old v1.9.6",
     date: "September 30, 2026",
     latest: false,
     items: [
@@ -5391,7 +5392,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.9.5",
+    version: "old v1.9.5",
     date: "September 24, 2026",
     latest: false,
     items: [
@@ -5401,7 +5402,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.9.4",
+    version: "old v1.9.4",
     date: "September 23, 2026",
     latest: false,
     items: [
@@ -5409,7 +5410,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.9.3",
+    version: "old v1.9.3",
     date: "August 27, 2026",
     latest: false,
     items: [
@@ -5417,7 +5418,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.9.2",
+    version: "old v1.9.2",
     date: "August 27, 2026",
     latest: false,
     items: [
@@ -5425,7 +5426,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.9.1",
+    version: "old v1.9.1",
     date: "August 27, 2026",
     latest: false,
     items: [
@@ -5433,7 +5434,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.9.0",
+    version: "old v1.9.0",
     date: "August 27, 2026",
     latest: false,
     items: [
@@ -5441,7 +5442,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.24",
+    version: "old v1.8.24",
     date: "August 25, 2026",
     latest: false,
     items: [
@@ -5449,7 +5450,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.23",
+    version: "old v1.8.23",
     date: "August 25, 2026",
     latest: false,
     items: [
@@ -5457,7 +5458,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.22",
+    version: "old v1.8.22",
     date: "August 21, 2026",
     latest: false,
     items: [
@@ -5465,7 +5466,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.21",
+    version: "old v1.8.21",
     date: "August 21, 2026",
     latest: false,
     items: [
@@ -5473,7 +5474,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.20",
+    version: "old v1.8.20",
     date: "August 21, 2026",
     latest: false,
     items: [
@@ -5481,7 +5482,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.19",
+    version: "old v1.8.19",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5490,7 +5491,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.18",
+    version: "old v1.8.18",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5499,7 +5500,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.17",
+    version: "old v1.8.17",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5507,7 +5508,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.16",
+    version: "old v1.8.16",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5515,7 +5516,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.15",
+    version: "old v1.8.15",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5523,7 +5524,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.14",
+    version: "old v1.8.14",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5532,7 +5533,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.13",
+    version: "old v1.8.13",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5540,7 +5541,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.12",
+    version: "old v1.8.12",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5548,7 +5549,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.11",
+    version: "old v1.8.11",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5560,7 +5561,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.10",
+    version: "old v1.8.10",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5568,7 +5569,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.9",
+    version: "old v1.8.9",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5578,7 +5579,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.8",
+    version: "old v1.8.8",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5588,7 +5589,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.7",
+    version: "old v1.8.7",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5596,7 +5597,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.6",
+    version: "old v1.8.6",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5607,7 +5608,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.5",
+    version: "old v1.8.5",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5618,7 +5619,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.4",
+    version: "old v1.8.4",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5627,7 +5628,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.3",
+    version: "old v1.8.3",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5635,7 +5636,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.2",
+    version: "old v1.8.2",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5643,7 +5644,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.1",
+    version: "old v1.8.1",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5652,7 +5653,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.0",
+    version: "old v1.8.0",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5661,7 +5662,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.9",
+    version: "old v1.7.9",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5669,7 +5670,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.8",
+    version: "old v1.7.8",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5677,7 +5678,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.7",
+    version: "old v1.7.7",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5685,7 +5686,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.6",
+    version: "old v1.7.6",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5693,7 +5694,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.5",
+    version: "old v1.7.5",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5702,7 +5703,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.4",
+    version: "old v1.7.4",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5711,7 +5712,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.3",
+    version: "old v1.7.3",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5719,7 +5720,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.2",
+    version: "old v1.7.2",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5729,7 +5730,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.1",
+    version: "old v1.7.1",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5740,7 +5741,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.0",
+    version: "old v1.7.0",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5750,7 +5751,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.31",
+    version: "old v1.6.31",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -5758,7 +5759,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.30",
+    version: "old v1.6.30",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -5766,7 +5767,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.29",
+    version: "old v1.6.29",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -5774,7 +5775,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.28",
+    version: "old v1.6.28",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -5783,7 +5784,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.27",
+    version: "old v1.6.27",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -5793,7 +5794,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.26",
+    version: "old v1.6.26",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -5801,7 +5802,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.25",
+    version: "old v1.6.25",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -5811,7 +5812,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.24",
+    version: "old v1.6.24",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -5819,7 +5820,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.23",
+    version: "old v1.6.23",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -5827,7 +5828,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.22",
+    version: "old v1.6.22",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -5839,7 +5840,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.21",
+    version: "old v1.6.21",
     date: "August 11, 2026",
     latest: false,
     items: [
@@ -5847,7 +5848,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.20",
+    version: "old v1.6.20",
     date: "August 11, 2026",
     latest: false,
     items: [
@@ -5856,7 +5857,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.19",
+    version: "old v1.6.19",
     date: "August 11, 2026",
     latest: false,
     items: [
@@ -5865,7 +5866,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.18",
+    version: "old v1.6.18",
     date: "August 10, 2026",
     latest: false,
     items: [
@@ -5878,7 +5879,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.17",
+    version: "old v1.6.17",
     date: "August 10, 2026",
     latest: false,
     items: [
@@ -5887,7 +5888,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.16",
+    version: "old v1.6.16",
     date: "August 10, 2026",
     latest: false,
     items: [
@@ -5895,7 +5896,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.15",
+    version: "old v1.6.15",
     date: "August 10, 2026",
     latest: false,
     items: [
@@ -5903,7 +5904,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.14",
+    version: "old v1.6.14",
     date: "August 10, 2026",
     latest: false,
     items: [
@@ -5912,7 +5913,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.13",
+    version: "old v1.6.13",
     date: "August 4, 2026",
     latest: false,
     items: [
@@ -5920,7 +5921,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.12",
+    version: "old v1.6.12",
     date: "July 31, 2026",
     latest: false,
     items: [
@@ -5928,7 +5929,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.11",
+    version: "old v1.6.11",
     date: "July 31, 2026",
     latest: false,
     items: [
@@ -5936,7 +5937,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.10",
+    version: "old v1.6.10",
     date: "July 31, 2026",
     latest: false,
     items: [
@@ -5944,7 +5945,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.9",
+    version: "old v1.6.9",
     date: "July 31, 2026",
     latest: false,
     items: [
@@ -5952,7 +5953,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.8",
+    version: "old v1.6.8",
     date: "July 27, 2026",
     latest: false,
     items: [
@@ -5960,7 +5961,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.7",
+    version: "old v1.6.7",
     date: "July 27, 2026",
     latest: false,
     items: [
@@ -5968,7 +5969,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.6",
+    version: "old v1.6.6",
     date: "July 15, 2026",
     latest: false,
     items: [
@@ -5976,7 +5977,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.5",
+    version: "old v1.6.5",
     date: "July 15, 2026",
     latest: false,
     items: [
@@ -5984,7 +5985,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.4",
+    version: "old v1.6.4",
     date: "July 15, 2026",
     latest: false,
     items: [
@@ -5992,7 +5993,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.3",
+    version: "old v1.6.3",
     date: "July 14, 2026",
     latest: false,
     items: [
@@ -6000,7 +6001,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.2",
+    version: "old v1.6.2",
     date: "July 14, 2026",
     latest: false,
     items: [
@@ -6009,7 +6010,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.1",
+    version: "old v1.6.1",
     date: "July 13, 2026",
     latest: false,
     items: [
@@ -6017,7 +6018,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.0",
+    version: "old v1.6.0",
     date: "July 13, 2026",
     latest: false,
     items: [
@@ -6028,7 +6029,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.5.2",
+    version: "old v1.5.2",
     date: "July 2026",
     latest: false,
     items: [
@@ -6038,7 +6039,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.5.1",
+    version: "old v1.5.1",
     date: "July 2026",
     latest: false,
     items: [
@@ -6046,7 +6047,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.5.0",
+    version: "old v1.5.0",
     date: "July 2026",
     latest: false,
     items: [
@@ -6055,7 +6056,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.9",
+    version: "old v1.4.9",
     date: "July 2026",
     latest: false,
     items: [
@@ -6063,7 +6064,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.8",
+    version: "old v1.4.8",
     date: "July 2026",
     latest: false,
     items: [
@@ -6071,7 +6072,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.7",
+    version: "old v1.4.7",
     date: "July 2026",
     latest: false,
     items: [
@@ -6079,7 +6080,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.6",
+    version: "old v1.4.6",
     date: "July 2026",
     latest: false,
     items: [
@@ -6087,7 +6088,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.5",
+    version: "old v1.4.5",
     date: "July 2026",
     latest: false,
     items: [
@@ -6095,7 +6096,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.4",
+    version: "old v1.4.4",
     date: "July 2026",
     latest: false,
     items: [
@@ -6103,7 +6104,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.3",
+    version: "old v1.4.3",
     date: "July 2026",
     latest: false,
     items: [
@@ -6111,7 +6112,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.2",
+    version: "old v1.4.2",
     date: "July 2026",
     latest: false,
     items: [
@@ -6120,7 +6121,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.1",
+    version: "old v1.4.1",
     date: "July 2026",
     latest: false,
     items: [
@@ -6128,7 +6129,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.0",
+    version: "old v1.4.0",
     date: "July 2026",
     latest: false,
     items: [
@@ -6137,7 +6138,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.3.1",
+    version: "old v1.3.1",
     date: "July 2026",
     latest: false,
     items: [
@@ -6145,7 +6146,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.3.0",
+    version: "old v1.3.0",
     date: "July 2026",
     latest: false,
     items: [
@@ -6155,7 +6156,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.9",
+    version: "old v1.2.9",
     date: "July 2026",
     latest: false,
     items: [
@@ -6165,7 +6166,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.8",
+    version: "old v1.2.8",
     date: "July 2026",
     latest: false,
     items: [
@@ -6173,7 +6174,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.7",
+    version: "old v1.2.7",
     date: "July 2026",
     latest: false,
     items: [
@@ -6181,7 +6182,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.6",
+    version: "old v1.2.6",
     date: "July 2026",
     latest: false,
     items: [
@@ -6189,7 +6190,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.5",
+    version: "old v1.2.5",
     date: "July 2026",
     latest: false,
     items: [
@@ -6197,7 +6198,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.4",
+    version: "old v1.2.4",
     date: "July 2026",
     latest: false,
     items: [
@@ -6206,7 +6207,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.3",
+    version: "old v1.2.3",
     date: "July 2026",
     latest: false,
     items: [
@@ -6219,7 +6220,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.2",
+    version: "old v1.2.2",
     date: "July 2026",
     latest: false,
     items: [
@@ -6227,7 +6228,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.1",
+    version: "old v1.2.1",
     date: "July 2026",
     latest: false,
     items: [
@@ -6236,7 +6237,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.0",
+    version: "old v1.2.0",
     date: "July 2026",
     latest: false,
     items: [
@@ -6253,7 +6254,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.1.9",
+    version: "old v1.1.9",
     date: "July 2026",
     latest: false,
     items: [
@@ -6262,7 +6263,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.1.8",
+    version: "old v1.1.8",
     date: "July 2026",
     latest: false,
     items: [
@@ -6270,7 +6271,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.1.7",
+    version: "old v1.1.7",
     date: "July 2026",
     latest: false,
     items: [
@@ -6278,7 +6279,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.1.6",
+    version: "old v1.1.6",
     date: "July 2026",
     latest: false,
     items: [
@@ -6286,7 +6287,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.1.5",
+    version: "old v1.1.5",
     date: "June 2026",
     latest: false,
     items: [
@@ -6296,7 +6297,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.1.0",
+    version: "old v1.1.0",
     date: "June 2026",
     latest: false,
     items: [
@@ -6309,7 +6310,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.0.0",
+    version: "old v1.0.0",
     date: "June 2025",
     latest: false,
     items: [
