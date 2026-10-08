@@ -1491,6 +1491,21 @@
         box-shadow: 0 0 0 2px var(--accent);
         font-weight: 600;
       }
+      /* Archived-only day: faded outlined ring in the type colour */
+      .cal-mini-day.arch {
+        box-shadow: inset 0 0 0 2px var(--ring);
+        opacity: 0.6;
+      }
+      .cal-mini-day.arch.today {
+        box-shadow:
+          inset 0 0 0 2px var(--ring),
+          0 0 0 2px var(--accent);
+      }
+      .cal-arch-toggle.active {
+        background: var(--accent);
+        color: var(--accent-text);
+        border-color: var(--accent);
+      }
 
       /* Sort bar */
       .sort-select {

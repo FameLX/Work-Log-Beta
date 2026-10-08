@@ -70,6 +70,7 @@ trash.forEach((e) => {
 let viewMode = "active"; // 'active' or 'archive'
 let viewLayout = "calendar"; // always start on calendar — list is a per-session choice, never persisted
 let calView = localStorage.getItem("wl2dev_cal_view") || "month"; // 'month' or 'year'
+let calYearArchived = localStorage.getItem("wl2dev_cal_year_arch") !== "0"; // archived rings in Year view (default on)
 let calYear = new Date().getFullYear();
 let calMonth = new Date().getMonth(); // 0-11, displayed calendar month
 let calEntryId = null; // entry shown in the calendar popover
@@ -2525,6 +2526,11 @@ function calSetCalView(v) {
   localStorage.setItem("wl2dev_cal_view", v);
   render();
 }
+function calToggleYearArchived() {
+  calYearArchived = !calYearArchived;
+  localStorage.setItem("wl2dev_cal_year_arch", calYearArchived ? "1" : "0");
+  render();
+}
 function calOpenMonth(m) {
   calMonth = m;
   calSetCalView("month");
@@ -2643,7 +2649,8 @@ function renderCalendar() {
   const dated = visible.filter((e) => e.deadline);
   const undatedCount = visible.length - dated.length;
   // Archived entries appear in the MONTH grid as struck-through ghosts
-  // (year view stays active-only — its colour dots are a planning overview).
+  // (year view shows them as faded rings, switchable, so the solid dots stay
+  // a planning overview).
   const archDated = archived.filter(calFilter).filter((e) => e.deadline);
   calArchIdSet = new Set(archDated.map((e) => e.id));
 
@@ -2684,12 +2691,13 @@ function renderCalendar() {
         <button class="sync-mode-btn${calView === "month" ? " active" : ""}" onclick="calSetCalView('month')" style="padding:4px 12px;white-space:nowrap;">Month</button>
         <button class="sync-mode-btn${calView === "year" ? " active" : ""}" onclick="calSetCalView('year')" style="padding:4px 12px;white-space:nowrap;">Year</button>
       </div>
+      <button class="btn btn-sm cal-arch-toggle${calYearArchived ? " active" : ""}" onclick="calToggleYearArchived()" aria-pressed="${calYearArchived}" title="Show archived entries as faded rings in the Year view" style="${calView === "year" ? "" : "visibility:hidden;"}">Archived</button>
       ${undatedCount ? `<span class="cal-undated" role="button" tabindex="0" onclick="setViewLayout('list')">${undatedCount} undated ${undatedCount === 1 ? "entry" : "entries"} — view in list</span>` : ""}
     </div>`;
 
   html +=
     calView === "year"
-      ? calYearHTML(dated)
+      ? calYearHTML(dated, calYearArchived ? archDated : [])
       : calMonthHTML(dated.concat(archDated), list.clientHeight);
   html += `</div>`;
   const prevYearScroll = list.querySelector(".cal-year-grid")?.scrollTop || 0;
@@ -2844,7 +2852,7 @@ function calMonthHTML(dated, listHeight) {
 // GCal-style year overview: 12 mini months, days with entries get a solid
 // circle in the colour of their highest-ranked type (the user's arranged
 // type order decides which type wins when a day has several).
-function calYearHTML(dated) {
+function calYearHTML(dated, archDated) {
   const orderIdx = {};
   allTypes().forEach((t, i) => (orderIdx[t] = i));
   const dayType = {}; // ds -> {idx, color}
@@ -2865,6 +2873,31 @@ function calYearHTML(dated) {
     }
   });
 
+  // Archived entries: faded ring per day, only where no active dot exists.
+  const archDay = {}; // ds -> {idx, color, n}
+  (archDated || []).forEach((e) => {
+    const color = typeColors[e.type] || null;
+    const idx = e.type in orderIdx ? orderIdx[e.type] : 999;
+    const endDs =
+      e.deadlineEnd && e.deadlineEnd > e.deadline ? e.deadlineEnd : e.deadline;
+    let d = new Date(e.deadline + "T00:00");
+    if (d < yearStart) d = new Date(yearStart);
+    let stop = new Date(endDs + "T00:00");
+    if (stop > yearEnd) stop = new Date(yearEnd);
+    for (; d <= stop; d.setDate(d.getDate() + 1)) {
+      const ds = calDateStr(d.getFullYear(), d.getMonth(), d.getDate());
+      const a = archDay[ds];
+      if (!a) archDay[ds] = { idx, color, n: 1 };
+      else {
+        a.n++;
+        if (idx < a.idx) {
+          a.idx = idx;
+          a.color = color;
+        }
+      }
+    }
+  });
+
   const todayStr = today();
   let out = '<div class="cal-year-grid">';
   for (let m = 0; m < 12; m++) {
@@ -2879,12 +2912,17 @@ function calYearHTML(dated) {
     for (let d = 1; d <= dim; d++) {
       const ds = calDateStr(calYear, m, d);
       const t = dayType[ds];
+      const a = !t ? archDay[ds] : null;
       const style = t
         ? t.color
           ? ` style="background:${esc(t.color)};color:${calTextOn(t.color)};"`
           : ` style="background:var(--accent);color:var(--accent-text);"`
-        : "";
-      out += `<div class="cal-mini-day${ds === todayStr ? " today" : ""}" role="button" tabindex="0"${style} onclick="calOpenDayFromYear('${ds}')" title="${fmtDate(ds)}">${d}</div>`;
+        : a
+          ? ` style="--ring:${a.color ? esc(a.color) : "var(--accent)"};"`
+          : "";
+      const aCount = archDay[ds]?.n || 0;
+      const tip = fmtDate(ds) + (aCount ? ` · ${aCount} archived` : "");
+      out += `<div class="cal-mini-day${ds === todayStr ? " today" : ""}${a ? " arch" : ""}" role="button" tabindex="0"${style} onclick="calOpenDayFromYear('${ds}')" title="${tip}">${d}</div>`;
     }
     out += `</div></div>`;
   }
@@ -5337,9 +5375,17 @@ function saveSettings() {
 // ── Changelog ──────────────────────────────────────────────────────────────
 const CHANGELOG = [
   {
+    version: "v1.10.0",
+    date: "October 8, 2026",
+    latest: true,
+    items: [
+      "Year view now shows archived entries as faded rings in their type colour (days that also have active entries keep the solid dot); hover a day to see how many are archived. An Archived button next to Month/Year turns the rings on or off",
+    ],
+  },
+  {
     version: "v1.9.6",
     date: "September 30, 2026",
-    latest: true,
+    latest: false,
     items: [
       "Fixed: when the reconnect check found an event deleted in Google Calendar, a later cross-device sync could bring the dead event id back — the cleared id now sticks",
     ],
