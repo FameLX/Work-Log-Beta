@@ -70,6 +70,7 @@ trash.forEach((e) => {
 let viewMode = "active"; // 'active' or 'archive'
 let viewLayout = "calendar"; // always start on calendar — list is a per-session choice, never persisted
 let calView = localStorage.getItem("wl2dev_cal_view") || "month"; // 'month' or 'year'
+let calYearArchived = localStorage.getItem("wl2dev_cal_year_arch") !== "0"; // archived rings in Year view (default on)
 let calYear = new Date().getFullYear();
 let calMonth = new Date().getMonth(); // 0-11, displayed calendar month
 let calEntryId = null; // entry shown in the calendar popover
@@ -510,14 +511,138 @@ function initializeEditTimePickers(entryId) {
 // Mobile-only (≤700px): the sidebar form hides behind a floating + button
 // and slides in as a full-screen overlay. No-ops on desktop, where the
 // .mobile-open class has no effect (sidebar isn't position:fixed there).
+// Calendar mode (any width) reuses the same .mobile-open class: the form
+// becomes a left drawer opened from the topbar hamburger.
 function openMobileSidebar() {
+  closeCalSide();
   document.getElementById("sidebar").classList.add("mobile-open");
   document.body.classList.add("no-scroll");
+  syncDrawerScrim();
   document.getElementById("f-name")?.focus();
 }
 function closeMobileSidebar() {
   document.getElementById("sidebar").classList.remove("mobile-open");
   document.body.classList.remove("no-scroll");
+  syncDrawerScrim();
+}
+// Phone + Calendar mode: the overview column is itself a drawer.
+function openCalSide() {
+  document.getElementById("cal-side")?.classList.add("open");
+  syncDrawerScrim();
+}
+function closeCalSide() {
+  document.getElementById("cal-side")?.classList.remove("open");
+  syncDrawerScrim();
+}
+function closeDrawers() {
+  closeCalSide();
+  closeMobileSidebar();
+}
+function syncDrawerScrim() {
+  const open =
+    document.getElementById("sidebar")?.classList.contains("mobile-open") ||
+    document.getElementById("cal-side")?.classList.contains("open");
+  document.body.classList.toggle("drawer-open", !!open);
+}
+// Hamburger (Calendar mode only): desktop opens the New entry / Export drawer;
+// phone opens the overview drawer (the + button still opens the form).
+function toggleCalDrawer() {
+  if (window.innerWidth <= 700) {
+    const cs = document.getElementById("cal-side");
+    cs.classList.contains("open") ? closeCalSide() : openCalSide();
+  } else {
+    const sb = document.getElementById("sidebar");
+    sb.classList.contains("mobile-open")
+      ? closeMobileSidebar()
+      : openMobileSidebar();
+  }
+}
+
+// Calendar mode moves these existing controls into the overview column and
+// List mode puts them back exactly where they were (comment markers keep
+// each home position). Moving, not cloning, keeps every handler and state.
+const CAL_SIDE_SLOTS = [
+  ["stat-strip", "cs-stats"],
+  ["filter-bar", "cs-filters"],
+  ["search-input", "cs-search"],
+  ["sync-all-btn", "cs-search"],
+  ["view-toggle-btn", "cs-archive"],
+];
+const calSideHomes = {};
+function placeCalSide(on) {
+  document.body.classList.toggle("cal-side-on", on);
+  for (const [id, slotId] of CAL_SIDE_SLOTS) {
+    const el = document.getElementById(id);
+    const slot = document.getElementById(slotId);
+    if (!el || !slot) continue;
+    if (!calSideHomes[id]) {
+      const m = document.createComment("home:" + id);
+      el.parentNode.insertBefore(m, el);
+      calSideHomes[id] = m;
+    }
+    if (on) {
+      if (el.parentNode !== slot) slot.appendChild(el);
+    } else {
+      const m = calSideHomes[id];
+      if (m.nextSibling !== el) m.parentNode.insertBefore(el, m.nextSibling);
+    }
+  }
+  if (!on) {
+    closeCalSide();
+    // The desktop form drawer has no meaning outside Calendar mode.
+    if (window.innerWidth > 700) closeMobileSidebar();
+  }
+}
+
+// Month/Year summary for the period on screen: entries (active + archived,
+// same type filter + search as the calendar) whose START date falls in it.
+// Done = task ticked, or archived (events have no tick).
+function calSummaryHTML(calFilter) {
+  const prefix =
+    calView === "year"
+      ? String(calYear)
+      : calDateStr(calYear, calMonth, 1).slice(0, 7);
+  const label =
+    calView === "year" ? String(calYear) : CAL_MONTHS[calMonth] + " " + calYear;
+  const lbl = document.getElementById("cs-sum-label");
+  if (lbl) lbl.textContent = "Summary · " + label;
+  const inP = (e) => e.deadline && e.deadline.startsWith(prefix);
+  const rows = new Map();
+  let total = 0,
+    done = 0;
+  const add = (e, isDone) => {
+    const t = e.type || "No type";
+    const r = rows.get(t) || { n: 0, done: 0 };
+    r.n++;
+    if (isDone) r.done++;
+    rows.set(t, r);
+    total++;
+    if (isDone) done++;
+  };
+  entries
+    .filter(calFilter)
+    .filter(inP)
+    .forEach((e) => add(e, e.syncMode === "task" && !!e.completed));
+  archived
+    .filter(calFilter)
+    .filter(inP)
+    .forEach((e) => add(e, true));
+  if (!total)
+    return `<div class="cs-sum-empty">Nothing scheduled in ${esc(label)}.</div>`;
+  const list = [...rows.entries()].sort(
+    (a, b) => b[1].n - a[1].n || a[0].localeCompare(b[0]),
+  );
+  return (
+    `<div class="cs-sum-total" title="Done = task ticked, or entry archived"><b>${total}</b> scheduled · <b>${done}</b> done</div><div class="cs-sum-rows">` +
+    list
+      .map(([t, r]) => {
+        const c = esc(typeColors[t] || "var(--accent)");
+        const pct = Math.round((r.done / r.n) * 100);
+        return `<div class="cs-sum-row" title="${esc(t)}: ${r.done} of ${r.n} done"><span class="cs-sum-dot" style="background:${c}"></span><span class="cs-sum-name">${esc(t)}</span><span class="cs-sum-num">${r.done}/${r.n}</span><span class="cs-sum-bar"><i style="width:${pct}%;background:${c}"></i></span></div>`;
+      })
+      .join("") +
+    `</div>`
+  );
 }
 
 function setSyncMode(mode) {
@@ -2209,6 +2334,7 @@ function render() {
   // so CSS hides them with visibility (space kept) — the chip area, search
   // box and everything below stay put on every breakpoint.
   document.body.classList.toggle("cal-tools", calMode);
+  placeCalSide(calMode);
   // Mobile + button: adding is disabled while viewing the Archive
   const fabEl = document.getElementById("fab-add");
   if (fabEl) fabEl.style.display = viewMode === "archive" ? "none" : "";
@@ -2525,6 +2651,11 @@ function calSetCalView(v) {
   localStorage.setItem("wl2dev_cal_view", v);
   render();
 }
+function calToggleYearArchived() {
+  calYearArchived = !calYearArchived;
+  localStorage.setItem("wl2dev_cal_year_arch", calYearArchived ? "1" : "0");
+  render();
+}
 function calOpenMonth(m) {
   calMonth = m;
   calSetCalView("month");
@@ -2643,9 +2774,12 @@ function renderCalendar() {
   const dated = visible.filter((e) => e.deadline);
   const undatedCount = visible.length - dated.length;
   // Archived entries appear in the MONTH grid as struck-through ghosts
-  // (year view stays active-only — its colour dots are a planning overview).
+  // (year view shows them as faded rings, switchable, so the solid dots stay
+  // a planning overview).
   const archDated = archived.filter(calFilter).filter((e) => e.deadline);
   calArchIdSet = new Set(archDated.map((e) => e.id));
+  const sumEl = document.getElementById("cal-summary");
+  if (sumEl) sumEl.innerHTML = calSummaryHTML(calFilter);
 
   const monthOpts = CAL_MONTHS.map(
     (m, i) =>
@@ -2684,12 +2818,13 @@ function renderCalendar() {
         <button class="sync-mode-btn${calView === "month" ? " active" : ""}" onclick="calSetCalView('month')" style="padding:4px 12px;white-space:nowrap;">Month</button>
         <button class="sync-mode-btn${calView === "year" ? " active" : ""}" onclick="calSetCalView('year')" style="padding:4px 12px;white-space:nowrap;">Year</button>
       </div>
+      <button class="btn btn-sm cal-arch-toggle${calYearArchived ? " active" : ""}" onclick="calToggleYearArchived()" aria-pressed="${calYearArchived}" title="Show archived entries as faded rings in the Year view" style="${calView === "year" ? "" : "visibility:hidden;"}">Archived</button>
       ${undatedCount ? `<span class="cal-undated" role="button" tabindex="0" onclick="setViewLayout('list')">${undatedCount} undated ${undatedCount === 1 ? "entry" : "entries"} — view in list</span>` : ""}
     </div>`;
 
   html +=
     calView === "year"
-      ? calYearHTML(dated)
+      ? calYearHTML(dated, calYearArchived ? archDated : [])
       : calMonthHTML(dated.concat(archDated), list.clientHeight);
   html += `</div>`;
   const prevYearScroll = list.querySelector(".cal-year-grid")?.scrollTop || 0;
@@ -2844,7 +2979,7 @@ function calMonthHTML(dated, listHeight) {
 // GCal-style year overview: 12 mini months, days with entries get a solid
 // circle in the colour of their highest-ranked type (the user's arranged
 // type order decides which type wins when a day has several).
-function calYearHTML(dated) {
+function calYearHTML(dated, archDated) {
   const orderIdx = {};
   allTypes().forEach((t, i) => (orderIdx[t] = i));
   const dayType = {}; // ds -> {idx, color}
@@ -2865,6 +3000,31 @@ function calYearHTML(dated) {
     }
   });
 
+  // Archived entries: faded ring per day, only where no active dot exists.
+  const archDay = {}; // ds -> {idx, color, n}
+  (archDated || []).forEach((e) => {
+    const color = typeColors[e.type] || null;
+    const idx = e.type in orderIdx ? orderIdx[e.type] : 999;
+    const endDs =
+      e.deadlineEnd && e.deadlineEnd > e.deadline ? e.deadlineEnd : e.deadline;
+    let d = new Date(e.deadline + "T00:00");
+    if (d < yearStart) d = new Date(yearStart);
+    let stop = new Date(endDs + "T00:00");
+    if (stop > yearEnd) stop = new Date(yearEnd);
+    for (; d <= stop; d.setDate(d.getDate() + 1)) {
+      const ds = calDateStr(d.getFullYear(), d.getMonth(), d.getDate());
+      const a = archDay[ds];
+      if (!a) archDay[ds] = { idx, color, n: 1 };
+      else {
+        a.n++;
+        if (idx < a.idx) {
+          a.idx = idx;
+          a.color = color;
+        }
+      }
+    }
+  });
+
   const todayStr = today();
   let out = '<div class="cal-year-grid">';
   for (let m = 0; m < 12; m++) {
@@ -2879,12 +3039,17 @@ function calYearHTML(dated) {
     for (let d = 1; d <= dim; d++) {
       const ds = calDateStr(calYear, m, d);
       const t = dayType[ds];
+      const a = !t ? archDay[ds] : null;
       const style = t
         ? t.color
           ? ` style="background:${esc(t.color)};color:${calTextOn(t.color)};"`
           : ` style="background:var(--accent);color:var(--accent-text);"`
-        : "";
-      out += `<div class="cal-mini-day${ds === todayStr ? " today" : ""}" role="button" tabindex="0"${style} onclick="calOpenDayFromYear('${ds}')" title="${fmtDate(ds)}">${d}</div>`;
+        : a
+          ? ` style="--ring:${a.color ? esc(a.color) : "var(--accent)"};"`
+          : "";
+      const aCount = archDay[ds]?.n || 0;
+      const tip = fmtDate(ds) + (aCount ? ` · ${aCount} archived` : "");
+      out += `<div class="cal-mini-day${ds === todayStr ? " today" : ""}${a ? " arch" : ""}" role="button" tabindex="0"${style} onclick="calOpenDayFromYear('${ds}')" title="${tip}">${d}</div>`;
     }
     out += `</div></div>`;
   }
@@ -5337,15 +5502,34 @@ function saveSettings() {
 // ── Changelog ──────────────────────────────────────────────────────────────
 const CHANGELOG = [
   {
-    version: "v1.9.6",
-    date: "September 30, 2026",
+    version: "v2",
+    date: "December 5, 2026",
     latest: true,
+    items: [
+      "Calendar view has its own side column: totals, a Month/Year summary per type (how many scheduled and how many done; done means a ticked task or an archived entry), type filters, search and View Archive",
+      "In Calendar view the New entry form and Export & Import open from the menu button at the top left; List view is unchanged",
+      "On phones, the menu button in Calendar view opens the side column; the + button still opens the New entry form",
+    ],
+  },
+  {
+    version: "v1",
+    date: "October 8, 2026",
+    latest: false,
+    items: [
+      "Dev builds now use plain whole-number versions (v1, v2, v3, …), separate from production's own numbering. Earlier entries below are labelled \"old\" and used the previous scheme",
+      "Year view shows archived entries as faded rings in their type colour (days that also have active entries keep the solid dot); hover a day to see how many are archived. An Archived button next to Month/Year turns the rings on or off",
+    ],
+  },
+  {
+    version: "old v1.9.6",
+    date: "September 30, 2026",
+    latest: false,
     items: [
       "Fixed: when the reconnect check found an event deleted in Google Calendar, a later cross-device sync could bring the dead event id back — the cleared id now sticks",
     ],
   },
   {
-    version: "v1.9.5",
+    version: "old v1.9.5",
     date: "September 24, 2026",
     latest: false,
     items: [
@@ -5355,7 +5539,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.9.4",
+    version: "old v1.9.4",
     date: "September 23, 2026",
     latest: false,
     items: [
@@ -5363,7 +5547,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.9.3",
+    version: "old v1.9.3",
     date: "August 27, 2026",
     latest: false,
     items: [
@@ -5371,7 +5555,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.9.2",
+    version: "old v1.9.2",
     date: "August 27, 2026",
     latest: false,
     items: [
@@ -5379,7 +5563,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.9.1",
+    version: "old v1.9.1",
     date: "August 27, 2026",
     latest: false,
     items: [
@@ -5387,7 +5571,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.9.0",
+    version: "old v1.9.0",
     date: "August 27, 2026",
     latest: false,
     items: [
@@ -5395,7 +5579,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.24",
+    version: "old v1.8.24",
     date: "August 25, 2026",
     latest: false,
     items: [
@@ -5403,7 +5587,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.23",
+    version: "old v1.8.23",
     date: "August 25, 2026",
     latest: false,
     items: [
@@ -5411,7 +5595,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.22",
+    version: "old v1.8.22",
     date: "August 21, 2026",
     latest: false,
     items: [
@@ -5419,7 +5603,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.21",
+    version: "old v1.8.21",
     date: "August 21, 2026",
     latest: false,
     items: [
@@ -5427,7 +5611,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.20",
+    version: "old v1.8.20",
     date: "August 21, 2026",
     latest: false,
     items: [
@@ -5435,7 +5619,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.19",
+    version: "old v1.8.19",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5444,7 +5628,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.18",
+    version: "old v1.8.18",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5453,7 +5637,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.17",
+    version: "old v1.8.17",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5461,7 +5645,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.16",
+    version: "old v1.8.16",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5469,7 +5653,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.15",
+    version: "old v1.8.15",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5477,7 +5661,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.14",
+    version: "old v1.8.14",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5486,7 +5670,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.13",
+    version: "old v1.8.13",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5494,7 +5678,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.12",
+    version: "old v1.8.12",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5502,7 +5686,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.11",
+    version: "old v1.8.11",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5514,7 +5698,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.10",
+    version: "old v1.8.10",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5522,7 +5706,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.9",
+    version: "old v1.8.9",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5532,7 +5716,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.8",
+    version: "old v1.8.8",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5542,7 +5726,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.7",
+    version: "old v1.8.7",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5550,7 +5734,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.6",
+    version: "old v1.8.6",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5561,7 +5745,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.5",
+    version: "old v1.8.5",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5572,7 +5756,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.4",
+    version: "old v1.8.4",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5581,7 +5765,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.3",
+    version: "old v1.8.3",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -5589,7 +5773,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.2",
+    version: "old v1.8.2",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5597,7 +5781,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.1",
+    version: "old v1.8.1",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5606,7 +5790,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.0",
+    version: "old v1.8.0",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5615,7 +5799,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.9",
+    version: "old v1.7.9",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5623,7 +5807,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.8",
+    version: "old v1.7.8",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5631,7 +5815,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.7",
+    version: "old v1.7.7",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5639,7 +5823,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.6",
+    version: "old v1.7.6",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5647,7 +5831,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.5",
+    version: "old v1.7.5",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5656,7 +5840,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.4",
+    version: "old v1.7.4",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5665,7 +5849,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.3",
+    version: "old v1.7.3",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5673,7 +5857,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.2",
+    version: "old v1.7.2",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5683,7 +5867,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.1",
+    version: "old v1.7.1",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5694,7 +5878,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.0",
+    version: "old v1.7.0",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -5704,7 +5888,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.31",
+    version: "old v1.6.31",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -5712,7 +5896,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.30",
+    version: "old v1.6.30",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -5720,7 +5904,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.29",
+    version: "old v1.6.29",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -5728,7 +5912,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.28",
+    version: "old v1.6.28",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -5737,7 +5921,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.27",
+    version: "old v1.6.27",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -5747,7 +5931,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.26",
+    version: "old v1.6.26",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -5755,7 +5939,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.25",
+    version: "old v1.6.25",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -5765,7 +5949,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.24",
+    version: "old v1.6.24",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -5773,7 +5957,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.23",
+    version: "old v1.6.23",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -5781,7 +5965,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.22",
+    version: "old v1.6.22",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -5793,7 +5977,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.21",
+    version: "old v1.6.21",
     date: "August 11, 2026",
     latest: false,
     items: [
@@ -5801,7 +5985,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.20",
+    version: "old v1.6.20",
     date: "August 11, 2026",
     latest: false,
     items: [
@@ -5810,7 +5994,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.19",
+    version: "old v1.6.19",
     date: "August 11, 2026",
     latest: false,
     items: [
@@ -5819,7 +6003,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.18",
+    version: "old v1.6.18",
     date: "August 10, 2026",
     latest: false,
     items: [
@@ -5832,7 +6016,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.17",
+    version: "old v1.6.17",
     date: "August 10, 2026",
     latest: false,
     items: [
@@ -5841,7 +6025,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.16",
+    version: "old v1.6.16",
     date: "August 10, 2026",
     latest: false,
     items: [
@@ -5849,7 +6033,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.15",
+    version: "old v1.6.15",
     date: "August 10, 2026",
     latest: false,
     items: [
@@ -5857,7 +6041,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.14",
+    version: "old v1.6.14",
     date: "August 10, 2026",
     latest: false,
     items: [
@@ -5866,7 +6050,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.13",
+    version: "old v1.6.13",
     date: "August 4, 2026",
     latest: false,
     items: [
@@ -5874,7 +6058,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.12",
+    version: "old v1.6.12",
     date: "July 31, 2026",
     latest: false,
     items: [
@@ -5882,7 +6066,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.11",
+    version: "old v1.6.11",
     date: "July 31, 2026",
     latest: false,
     items: [
@@ -5890,7 +6074,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.10",
+    version: "old v1.6.10",
     date: "July 31, 2026",
     latest: false,
     items: [
@@ -5898,7 +6082,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.9",
+    version: "old v1.6.9",
     date: "July 31, 2026",
     latest: false,
     items: [
@@ -5906,7 +6090,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.8",
+    version: "old v1.6.8",
     date: "July 27, 2026",
     latest: false,
     items: [
@@ -5914,7 +6098,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.7",
+    version: "old v1.6.7",
     date: "July 27, 2026",
     latest: false,
     items: [
@@ -5922,7 +6106,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.6",
+    version: "old v1.6.6",
     date: "July 15, 2026",
     latest: false,
     items: [
@@ -5930,7 +6114,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.5",
+    version: "old v1.6.5",
     date: "July 15, 2026",
     latest: false,
     items: [
@@ -5938,7 +6122,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.4",
+    version: "old v1.6.4",
     date: "July 15, 2026",
     latest: false,
     items: [
@@ -5946,7 +6130,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.3",
+    version: "old v1.6.3",
     date: "July 14, 2026",
     latest: false,
     items: [
@@ -5954,7 +6138,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.2",
+    version: "old v1.6.2",
     date: "July 14, 2026",
     latest: false,
     items: [
@@ -5963,7 +6147,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.1",
+    version: "old v1.6.1",
     date: "July 13, 2026",
     latest: false,
     items: [
@@ -5971,7 +6155,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.0",
+    version: "old v1.6.0",
     date: "July 13, 2026",
     latest: false,
     items: [
@@ -5982,7 +6166,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.5.2",
+    version: "old v1.5.2",
     date: "July 2026",
     latest: false,
     items: [
@@ -5992,7 +6176,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.5.1",
+    version: "old v1.5.1",
     date: "July 2026",
     latest: false,
     items: [
@@ -6000,7 +6184,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.5.0",
+    version: "old v1.5.0",
     date: "July 2026",
     latest: false,
     items: [
@@ -6009,7 +6193,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.9",
+    version: "old v1.4.9",
     date: "July 2026",
     latest: false,
     items: [
@@ -6017,7 +6201,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.8",
+    version: "old v1.4.8",
     date: "July 2026",
     latest: false,
     items: [
@@ -6025,7 +6209,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.7",
+    version: "old v1.4.7",
     date: "July 2026",
     latest: false,
     items: [
@@ -6033,7 +6217,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.6",
+    version: "old v1.4.6",
     date: "July 2026",
     latest: false,
     items: [
@@ -6041,7 +6225,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.5",
+    version: "old v1.4.5",
     date: "July 2026",
     latest: false,
     items: [
@@ -6049,7 +6233,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.4",
+    version: "old v1.4.4",
     date: "July 2026",
     latest: false,
     items: [
@@ -6057,7 +6241,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.3",
+    version: "old v1.4.3",
     date: "July 2026",
     latest: false,
     items: [
@@ -6065,7 +6249,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.2",
+    version: "old v1.4.2",
     date: "July 2026",
     latest: false,
     items: [
@@ -6074,7 +6258,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.1",
+    version: "old v1.4.1",
     date: "July 2026",
     latest: false,
     items: [
@@ -6082,7 +6266,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.0",
+    version: "old v1.4.0",
     date: "July 2026",
     latest: false,
     items: [
@@ -6091,7 +6275,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.3.1",
+    version: "old v1.3.1",
     date: "July 2026",
     latest: false,
     items: [
@@ -6099,7 +6283,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.3.0",
+    version: "old v1.3.0",
     date: "July 2026",
     latest: false,
     items: [
@@ -6109,7 +6293,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.9",
+    version: "old v1.2.9",
     date: "July 2026",
     latest: false,
     items: [
@@ -6119,7 +6303,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.8",
+    version: "old v1.2.8",
     date: "July 2026",
     latest: false,
     items: [
@@ -6127,7 +6311,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.7",
+    version: "old v1.2.7",
     date: "July 2026",
     latest: false,
     items: [
@@ -6135,7 +6319,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.6",
+    version: "old v1.2.6",
     date: "July 2026",
     latest: false,
     items: [
@@ -6143,7 +6327,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.5",
+    version: "old v1.2.5",
     date: "July 2026",
     latest: false,
     items: [
@@ -6151,7 +6335,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.4",
+    version: "old v1.2.4",
     date: "July 2026",
     latest: false,
     items: [
@@ -6160,7 +6344,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.3",
+    version: "old v1.2.3",
     date: "July 2026",
     latest: false,
     items: [
@@ -6173,7 +6357,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.2",
+    version: "old v1.2.2",
     date: "July 2026",
     latest: false,
     items: [
@@ -6181,7 +6365,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.1",
+    version: "old v1.2.1",
     date: "July 2026",
     latest: false,
     items: [
@@ -6190,7 +6374,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.0",
+    version: "old v1.2.0",
     date: "July 2026",
     latest: false,
     items: [
@@ -6207,7 +6391,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.1.9",
+    version: "old v1.1.9",
     date: "July 2026",
     latest: false,
     items: [
@@ -6216,7 +6400,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.1.8",
+    version: "old v1.1.8",
     date: "July 2026",
     latest: false,
     items: [
@@ -6224,7 +6408,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.1.7",
+    version: "old v1.1.7",
     date: "July 2026",
     latest: false,
     items: [
@@ -6232,7 +6416,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.1.6",
+    version: "old v1.1.6",
     date: "July 2026",
     latest: false,
     items: [
@@ -6240,7 +6424,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.1.5",
+    version: "old v1.1.5",
     date: "June 2026",
     latest: false,
     items: [
@@ -6250,7 +6434,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.1.0",
+    version: "old v1.1.0",
     date: "June 2026",
     latest: false,
     items: [
@@ -6263,7 +6447,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.0.0",
+    version: "old v1.0.0",
     date: "June 2025",
     latest: false,
     items: [
@@ -6357,6 +6541,7 @@ const ESC_LAYERS = [
   ["due-modal", () => closeDueModal()],
   ["trash-overlay", () => closeTrash()],
   ["settings-overlay", () => closeSettings()],
+  ["cal-side", () => closeCalSide()],
   ["sidebar", () => closeMobileSidebar()],
 ];
 function topOpenLayer() {

@@ -1,4 +1,4 @@
-<!-- Work Log DEV v1.9.4 --><!doctype html>
+<!-- Work Log DEV v2 --><!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -47,6 +47,19 @@
     <div class="app" id="app">
       <!-- TOPBAR -->
       <header class="topbar">
+        <button
+          class="icon-btn nav-burger"
+          id="nav-burger"
+          onclick="toggleCalDrawer()"
+          title="Menu"
+          aria-label="Open menu"
+        >
+          <svg class="icon" viewBox="0 0 24 24">
+            <line x1="4" y1="7" x2="20" y2="7" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="17" x2="20" y2="17" />
+          </svg>
+        </button>
         <div
           class="topbar-logo"
           id="topbar-logo-egg"
@@ -69,7 +82,7 @@
             onclick="openChangelog()"
             style="cursor: pointer; text-decoration: none; user-select: none"
             title="View changelog"
-            >/ v1.9.4</span
+            >/ v2</span
           >
         </div>
         <div class="topbar-spacer"></div>
@@ -582,6 +595,26 @@
         </details>
       </aside>
 
+      <!-- CALENDAR SIDE: overview column, Calendar mode only. Stats, filters,
+           search and View Archive are MOVED here from the main header/toolbar
+           by placeCalSide() (same elements, same handlers) and moved back for List. -->
+      <aside class="cal-side" id="cal-side" aria-label="Calendar overview">
+        <div>
+          <div class="section-label">Overview</div>
+          <div id="cs-stats"></div>
+        </div>
+        <div>
+          <div class="section-label" id="cs-sum-label">Summary</div>
+          <div id="cal-summary"></div>
+        </div>
+        <div>
+          <div class="section-label">Filter</div>
+          <div id="cs-filters"></div>
+          <div class="cs-search" id="cs-search"></div>
+        </div>
+        <div id="cs-archive"></div>
+      </aside>
+
       <!-- MAIN: Entries -->
       <main class="main">
         <div class="main-header">
@@ -717,6 +750,7 @@
 
     <!-- Mobile-only floating add button: on narrow screens the sidebar form is
      hidden until summoned, this opens it as a full-screen overlay -->
+    <div class="drawer-scrim" id="drawer-scrim" onclick="closeDrawers()"></div>
     <button
       class="fab-add"
       id="fab-add"

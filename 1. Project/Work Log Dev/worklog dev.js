@@ -511,14 +511,138 @@ function initializeEditTimePickers(entryId) {
 // Mobile-only (≤700px): the sidebar form hides behind a floating + button
 // and slides in as a full-screen overlay. No-ops on desktop, where the
 // .mobile-open class has no effect (sidebar isn't position:fixed there).
+// Calendar mode (any width) reuses the same .mobile-open class: the form
+// becomes a left drawer opened from the topbar hamburger.
 function openMobileSidebar() {
+  closeCalSide();
   document.getElementById("sidebar").classList.add("mobile-open");
   document.body.classList.add("no-scroll");
+  syncDrawerScrim();
   document.getElementById("f-name")?.focus();
 }
 function closeMobileSidebar() {
   document.getElementById("sidebar").classList.remove("mobile-open");
   document.body.classList.remove("no-scroll");
+  syncDrawerScrim();
+}
+// Phone + Calendar mode: the overview column is itself a drawer.
+function openCalSide() {
+  document.getElementById("cal-side")?.classList.add("open");
+  syncDrawerScrim();
+}
+function closeCalSide() {
+  document.getElementById("cal-side")?.classList.remove("open");
+  syncDrawerScrim();
+}
+function closeDrawers() {
+  closeCalSide();
+  closeMobileSidebar();
+}
+function syncDrawerScrim() {
+  const open =
+    document.getElementById("sidebar")?.classList.contains("mobile-open") ||
+    document.getElementById("cal-side")?.classList.contains("open");
+  document.body.classList.toggle("drawer-open", !!open);
+}
+// Hamburger (Calendar mode only): desktop opens the New entry / Export drawer;
+// phone opens the overview drawer (the + button still opens the form).
+function toggleCalDrawer() {
+  if (window.innerWidth <= 700) {
+    const cs = document.getElementById("cal-side");
+    cs.classList.contains("open") ? closeCalSide() : openCalSide();
+  } else {
+    const sb = document.getElementById("sidebar");
+    sb.classList.contains("mobile-open")
+      ? closeMobileSidebar()
+      : openMobileSidebar();
+  }
+}
+
+// Calendar mode moves these existing controls into the overview column and
+// List mode puts them back exactly where they were (comment markers keep
+// each home position). Moving, not cloning, keeps every handler and state.
+const CAL_SIDE_SLOTS = [
+  ["stat-strip", "cs-stats"],
+  ["filter-bar", "cs-filters"],
+  ["search-input", "cs-search"],
+  ["sync-all-btn", "cs-search"],
+  ["view-toggle-btn", "cs-archive"],
+];
+const calSideHomes = {};
+function placeCalSide(on) {
+  document.body.classList.toggle("cal-side-on", on);
+  for (const [id, slotId] of CAL_SIDE_SLOTS) {
+    const el = document.getElementById(id);
+    const slot = document.getElementById(slotId);
+    if (!el || !slot) continue;
+    if (!calSideHomes[id]) {
+      const m = document.createComment("home:" + id);
+      el.parentNode.insertBefore(m, el);
+      calSideHomes[id] = m;
+    }
+    if (on) {
+      if (el.parentNode !== slot) slot.appendChild(el);
+    } else {
+      const m = calSideHomes[id];
+      if (m.nextSibling !== el) m.parentNode.insertBefore(el, m.nextSibling);
+    }
+  }
+  if (!on) {
+    closeCalSide();
+    // The desktop form drawer has no meaning outside Calendar mode.
+    if (window.innerWidth > 700) closeMobileSidebar();
+  }
+}
+
+// Month/Year summary for the period on screen: entries (active + archived,
+// same type filter + search as the calendar) whose START date falls in it.
+// Done = task ticked, or archived (events have no tick).
+function calSummaryHTML(calFilter) {
+  const prefix =
+    calView === "year"
+      ? String(calYear)
+      : calDateStr(calYear, calMonth, 1).slice(0, 7);
+  const label =
+    calView === "year" ? String(calYear) : CAL_MONTHS[calMonth] + " " + calYear;
+  const lbl = document.getElementById("cs-sum-label");
+  if (lbl) lbl.textContent = "Summary · " + label;
+  const inP = (e) => e.deadline && e.deadline.startsWith(prefix);
+  const rows = new Map();
+  let total = 0,
+    done = 0;
+  const add = (e, isDone) => {
+    const t = e.type || "No type";
+    const r = rows.get(t) || { n: 0, done: 0 };
+    r.n++;
+    if (isDone) r.done++;
+    rows.set(t, r);
+    total++;
+    if (isDone) done++;
+  };
+  entries
+    .filter(calFilter)
+    .filter(inP)
+    .forEach((e) => add(e, e.syncMode === "task" && !!e.completed));
+  archived
+    .filter(calFilter)
+    .filter(inP)
+    .forEach((e) => add(e, true));
+  if (!total)
+    return `<div class="cs-sum-empty">Nothing scheduled in ${esc(label)}.</div>`;
+  const list = [...rows.entries()].sort(
+    (a, b) => b[1].n - a[1].n || a[0].localeCompare(b[0]),
+  );
+  return (
+    `<div class="cs-sum-total" title="Done = task ticked, or entry archived"><b>${total}</b> scheduled · <b>${done}</b> done</div><div class="cs-sum-rows">` +
+    list
+      .map(([t, r]) => {
+        const c = esc(typeColors[t] || "var(--accent)");
+        const pct = Math.round((r.done / r.n) * 100);
+        return `<div class="cs-sum-row" title="${esc(t)}: ${r.done} of ${r.n} done"><span class="cs-sum-dot" style="background:${c}"></span><span class="cs-sum-name">${esc(t)}</span><span class="cs-sum-num">${r.done}/${r.n}</span><span class="cs-sum-bar"><i style="width:${pct}%;background:${c}"></i></span></div>`;
+      })
+      .join("") +
+    `</div>`
+  );
 }
 
 function setSyncMode(mode) {
@@ -2210,6 +2334,7 @@ function render() {
   // so CSS hides them with visibility (space kept) — the chip area, search
   // box and everything below stay put on every breakpoint.
   document.body.classList.toggle("cal-tools", calMode);
+  placeCalSide(calMode);
   // Mobile + button: adding is disabled while viewing the Archive
   const fabEl = document.getElementById("fab-add");
   if (fabEl) fabEl.style.display = viewMode === "archive" ? "none" : "";
@@ -2653,6 +2778,8 @@ function renderCalendar() {
   // a planning overview).
   const archDated = archived.filter(calFilter).filter((e) => e.deadline);
   calArchIdSet = new Set(archDated.map((e) => e.id));
+  const sumEl = document.getElementById("cal-summary");
+  if (sumEl) sumEl.innerHTML = calSummaryHTML(calFilter);
 
   const monthOpts = CAL_MONTHS.map(
     (m, i) =>
@@ -5375,9 +5502,19 @@ function saveSettings() {
 // ── Changelog ──────────────────────────────────────────────────────────────
 const CHANGELOG = [
   {
+    version: "v2",
+    date: "December 5, 2026",
+    latest: true,
+    items: [
+      "Calendar view has its own side column: totals, a Month/Year summary per type (how many scheduled and how many done; done means a ticked task or an archived entry), type filters, search and View Archive",
+      "In Calendar view the New entry form and Export & Import open from the menu button at the top left; List view is unchanged",
+      "On phones, the menu button in Calendar view opens the side column; the + button still opens the New entry form",
+    ],
+  },
+  {
     version: "v1",
     date: "October 8, 2026",
-    latest: true,
+    latest: false,
     items: [
       "Dev builds now use plain whole-number versions (v1, v2, v3, …), separate from production's own numbering. Earlier entries below are labelled \"old\" and used the previous scheme",
       "Year view shows archived entries as faded rings in their type colour (days that also have active entries keep the solid dot); hover a day to see how many are archived. An Archived button next to Month/Year turns the rings on or off",
@@ -6404,6 +6541,7 @@ const ESC_LAYERS = [
   ["due-modal", () => closeDueModal()],
   ["trash-overlay", () => closeTrash()],
   ["settings-overlay", () => closeSettings()],
+  ["cal-side", () => closeCalSide()],
   ["sidebar", () => closeMobileSidebar()],
 ];
 function topOpenLayer() {

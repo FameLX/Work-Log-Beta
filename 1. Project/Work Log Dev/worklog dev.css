@@ -2958,3 +2958,186 @@
      cal-fit's base height:100vh + auto/1fr rows work correctly again —
      topbar and main are the only flow children at this breakpoint. */
       }
+
+      /* ── Calendar side column + drawers (dev v2) ───────────────────── */
+      .icon-btn.nav-burger {
+        display: none;
+        margin-right: 8px;
+        color: var(--text2);
+        flex-shrink: 0;
+      }
+      body.cal-side-on .icon-btn.nav-burger {
+        display: flex;
+      }
+      .cal-side {
+        display: none;
+        flex-direction: column;
+        gap: 22px;
+        background: var(--surface);
+        border-right: 1px solid var(--border);
+        padding: 22px 20px;
+        overflow-y: auto;
+        min-height: 0;
+      }
+      body.cal-side-on .cal-side {
+        display: flex;
+      }
+      body.cal-side-on .toolbar {
+        display: none;
+      }
+      .cal-side .stat-strip {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px 8px;
+        margin: 0;
+        font-size: 12px;
+        white-space: normal;
+      }
+      .cal-side .stat-strip span {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .cal-side .stat-strip span b {
+        font-size: 20px;
+        margin: 0;
+      }
+      .cal-side .filter-bar {
+        flex: none;
+      }
+      .cs-search {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        margin-top: 10px;
+      }
+      .cal-side .search-input {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      .cal-side #view-toggle-btn {
+        width: 100%;
+        justify-content: center;
+      }
+      .cs-sum-total {
+        font-size: 13px;
+        color: var(--text2);
+        margin-bottom: 12px;
+      }
+      .cs-sum-total b {
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--text);
+      }
+      .cs-sum-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .cs-sum-row {
+        display: grid;
+        grid-template-columns: 8px 1fr auto;
+        align-items: center;
+        column-gap: 8px;
+        row-gap: 5px;
+        font-size: 13px;
+      }
+      .cs-sum-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+      .cs-sum-name {
+        color: var(--text);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .cs-sum-num {
+        color: var(--text3);
+        font-variant-numeric: tabular-nums;
+      }
+      .cs-sum-bar {
+        grid-column: 2 / -1;
+        height: 4px;
+        border-radius: 99px;
+        background: var(--surface2);
+        overflow: hidden;
+      }
+      .cs-sum-bar i {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+      }
+      .cs-sum-empty {
+        font-size: 12px;
+        color: var(--text3);
+      }
+      .drawer-scrim {
+        display: none;
+        position: fixed;
+        inset: 56px 0 0 0;
+        background: rgba(0, 0, 0, 0.25);
+        z-index: 89;
+      }
+      body.drawer-open .drawer-scrim {
+        display: block;
+      }
+      @media (min-width: 701px) {
+        body.cal-side-on .cal-side {
+          grid-column: 1;
+          grid-row: 2;
+        }
+        body.cal-side-on .main {
+          grid-column: 2;
+          grid-row: 2;
+        }
+        body.cal-side-on .sidebar {
+          position: fixed;
+          top: 56px;
+          left: 0;
+          bottom: 0;
+          width: 340px;
+          z-index: 90;
+          transform: translateX(-100%);
+          visibility: hidden;
+          transition:
+            transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+            visibility 0.25s;
+        }
+        body.cal-side-on .sidebar.mobile-open {
+          transform: none;
+          visibility: visible;
+          box-shadow: 8px 0 24px rgba(0, 0, 0, 0.18);
+        }
+        body.cal-side-on .icon-btn.sidebar-mobile-close {
+          display: flex;
+          position: absolute;
+          top: 14px;
+          right: 14px;
+        }
+      }
+      @media (max-width: 700px) {
+        .cal-side {
+          position: fixed;
+          top: 56px;
+          left: 0;
+          bottom: 0;
+          width: min(320px, 88vw);
+          z-index: 90;
+          transform: translateX(-100%);
+          visibility: hidden;
+          transition:
+            transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+            visibility 0.25s;
+        }
+        .cal-side.open {
+          transform: none;
+          visibility: visible;
+          box-shadow: 8px 0 24px rgba(0, 0, 0, 0.18);
+        }
+      }
+
+      #archive-count:empty {
+        display: none;
+      }

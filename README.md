@@ -44,7 +44,7 @@ This inlines the CSS and JS into `index.html`. Do not edit `index.html` by hand.
 
 ### Release flow
 
-1. Edit the dev source, bump the dev version (topbar pill, comment on line 1 of the html, and the `CHANGELOG` in the js). Dev uses plain whole numbers (v1, v2, v3, …) from 2026-10-08; production keeps its own `vMAJOR.MINOR.PATCH` and gets a new number only at promotion.
+1. Edit the dev source, bump the dev version (topbar pill, comment on line 1 of the html, and the `CHANGELOG` in the js). Dev uses plain whole numbers (v1, v2, v3, …) from 2026-10-08; production uses two-part `vX.Y` on its own sequence (next: v2.2) and gets a new number only at promotion.
 2. Save a timestamped copy to `PROJECT_BACKUP/` (`YYYY-MM-DD_HHMM_vX.Y.Z_name`); prune backups older than 10 days.
 3. Run `.\build.ps1`, commit, and `git push beta main`.
 4. Test on the beta site.
