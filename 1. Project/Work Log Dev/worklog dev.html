@@ -1,4 +1,4 @@
-<!-- Work Log DEV v4 --><!doctype html>
+<!-- Work Log DEV v5 --><!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -82,7 +82,7 @@
             onclick="openChangelog()"
             style="cursor: pointer; text-decoration: none; user-select: none"
             title="View changelog"
-            >/ v4</span
+            >/ v5</span
           >
         </div>
         <div class="topbar-spacer"></div>
@@ -595,22 +595,32 @@
         </details>
       </aside>
 
-      <!-- CALENDAR SIDE: overview column, Calendar mode only. Stats, filters,
-           search and View Archive are MOVED here from the main header/toolbar
-           by placeCalSide() (same elements, same handlers) and moved back for List. -->
-      <aside class="cal-side" id="cal-side" aria-label="Calendar overview">
+      <!-- SIDE COLUMN (both views since dev v5): stats, summary, filters,
+           search, Select/Sort and View Archive are MOVED here from the main
+           header/toolbar by placeCalSide() (same elements, same handlers). -->
+      <aside class="cal-side" id="cal-side" aria-label="Overview">
         <div>
           <div class="section-label">Overview</div>
           <div id="cs-stats"></div>
         </div>
         <div>
-          <div class="section-label" id="cs-sum-label">Summary</div>
+          <div class="section-label cs-sum-head">
+            <span id="cs-sum-label">Summary</span>
+            <span class="cs-sum-nav">
+              <button type="button" onclick="calNav(-1)" title="Previous" aria-label="Previous period">&#8249;</button>
+              <button type="button" onclick="calNav(1)" title="Next" aria-label="Next period">&#8250;</button>
+            </span>
+          </div>
           <div id="cal-summary"></div>
         </div>
         <div>
           <div class="section-label">Filter</div>
           <div id="cs-filters"></div>
           <div class="cs-search" id="cs-search"></div>
+        </div>
+        <div>
+          <div class="section-label">Select &amp; sort</div>
+          <div class="cs-arrange" id="cs-arrange"></div>
         </div>
         <div id="cs-archive"></div>
       </aside>
@@ -691,7 +701,7 @@
             id="select-mode-btn"
             onclick="toggleSelectMode()"
             style="gap: 5px; height: 28px; padding: 0 10px; flex-shrink: 0"
-            title="Select entries for bulk archive/delete"
+            title="Select entries to move, archive or delete together"
           >
             <svg class="icon sm" viewBox="0 0 24 24">
               <rect x="3" y="5" width="4" height="4" rx="1" />
