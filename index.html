@@ -1,4 +1,4 @@
-<!-- Work Log DEV v6 --><!doctype html>
+<!-- Work Log DEV v7 --><!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -3260,7 +3260,8 @@
          Mouse/trackpad only (no sticky hover on touch); thinner and in the
          text colour so it never reads as the 2px accent "selected" ring. */
       @media (hover: hover) {
-        body:not(.cal-dragging) .cal-chip:hover,
+        /* Overdue chips keep their red ring; it already marks the area. */
+        body:not(.cal-dragging) .cal-chip:not(.overdue):hover,
         body:not(.cal-dragging) .cal-bar:hover,
         body:not(.cal-dragging) .cal-day-item:hover {
           outline: 1.5px solid var(--text2);
@@ -3315,7 +3316,7 @@
             onclick="openChangelog()"
             style="cursor: pointer; text-decoration: none; user-select: none"
             title="View changelog"
-            >/ v6</span
+            >/ v7</span
           >
         </div>
         <div class="topbar-spacer"></div>
@@ -10736,9 +10737,17 @@ function saveSettings() {
 // ── Changelog ──────────────────────────────────────────────────────────────
 const CHANGELOG = [
   {
-    version: "v6",
+    version: "v7",
     date: "December 5, 2026",
     latest: true,
+    items: [
+      "Fix: an overdue entry in the calendar no longer loses its red outline when the mouse is over it",
+    ],
+  },
+  {
+    version: "v6",
+    date: "December 5, 2026",
+    latest: false,
     items: [
       "Calendar entries show an outline when the mouse is over them, so you can see exactly which entry you are about to open, tick or drag",
     ],

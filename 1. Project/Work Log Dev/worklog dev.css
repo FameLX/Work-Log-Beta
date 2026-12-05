@@ -3217,7 +3217,8 @@
          Mouse/trackpad only (no sticky hover on touch); thinner and in the
          text colour so it never reads as the 2px accent "selected" ring. */
       @media (hover: hover) {
-        body:not(.cal-dragging) .cal-chip:hover,
+        /* Overdue chips keep their red ring; it already marks the area. */
+        body:not(.cal-dragging) .cal-chip:not(.overdue):hover,
         body:not(.cal-dragging) .cal-bar:hover,
         body:not(.cal-dragging) .cal-day-item:hover {
           outline: 1.5px solid var(--text2);
