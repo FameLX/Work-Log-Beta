@@ -5857,9 +5857,17 @@ function saveSettings() {
 // ── Changelog ──────────────────────────────────────────────────────────────
 const CHANGELOG = [
   {
-    version: "v7",
+    version: "v8",
     date: "December 5, 2026",
     latest: true,
+    items: [
+      "Fix: overdue entries with a time, and overdue tasks, now show a red outline when the mouse is over them",
+    ],
+  },
+  {
+    version: "v7",
+    date: "December 5, 2026",
+    latest: false,
     items: [
       "Fix: an overdue entry in the calendar no longer loses its red outline when the mouse is over it",
     ],

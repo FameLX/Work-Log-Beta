@@ -1,4 +1,4 @@
-<!-- Work Log DEV v7 --><!doctype html>
+<!-- Work Log DEV v8 --><!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -3267,6 +3267,12 @@
           outline: 1.5px solid var(--text2);
           outline-offset: 1px;
         }
+        /* Overdue timed entries and tasks show red text, not a ring;
+           on hover they get a red ring so they still show their area. */
+        body:not(.cal-dragging) .cal-chip.plain.overdue:not(.sel):hover {
+          outline: 1.5px solid var(--danger);
+          outline-offset: 1px;
+        }
         body:not(.cal-dragging) .cal-chip.sel:hover,
         body:not(.cal-dragging) .cal-bar.sel:hover,
         body:not(.cal-dragging) .cal-day-item.sel:hover {
@@ -3316,7 +3322,7 @@
             onclick="openChangelog()"
             style="cursor: pointer; text-decoration: none; user-select: none"
             title="View changelog"
-            >/ v7</span
+            >/ v8</span
           >
         </div>
         <div class="topbar-spacer"></div>
@@ -10737,9 +10743,17 @@ function saveSettings() {
 // ── Changelog ──────────────────────────────────────────────────────────────
 const CHANGELOG = [
   {
-    version: "v7",
+    version: "v8",
     date: "December 5, 2026",
     latest: true,
+    items: [
+      "Fix: overdue entries with a time, and overdue tasks, now show a red outline when the mouse is over them",
+    ],
+  },
+  {
+    version: "v7",
+    date: "December 5, 2026",
+    latest: false,
     items: [
       "Fix: an overdue entry in the calendar no longer loses its red outline when the mouse is over it",
     ],

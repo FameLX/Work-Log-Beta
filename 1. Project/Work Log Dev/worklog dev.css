@@ -3224,6 +3224,12 @@
           outline: 1.5px solid var(--text2);
           outline-offset: 1px;
         }
+        /* Overdue timed entries and tasks show red text, not a ring;
+           on hover they get a red ring so they still show their area. */
+        body:not(.cal-dragging) .cal-chip.plain.overdue:not(.sel):hover {
+          outline: 1.5px solid var(--danger);
+          outline-offset: 1px;
+        }
         body:not(.cal-dragging) .cal-chip.sel:hover,
         body:not(.cal-dragging) .cal-bar.sel:hover,
         body:not(.cal-dragging) .cal-day-item.sel:hover {
