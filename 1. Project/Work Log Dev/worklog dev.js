@@ -2746,7 +2746,7 @@ function calChipHTML(e) {
   if (!isTask && !e.time) {
     // All-day event → solid band
     const fg = color ? calTextOn(color) : "var(--accent-text)";
-    return `<span class="cal-chip${overdue ? " overdue" : ""}${arch ? " arch" : ""}" role="button" tabindex="0" title="${esc(e.name)}" onclick="event.stopPropagation();openCalEntry(${e.id})" style="background:${esc(swatch)};color:${fg};"><span class="cal-chip-name">${esc(e.name)}</span></span>`;
+    return `<span class="cal-chip${overdue ? " overdue" : ""}${arch ? " arch" : ""}" role="button" tabindex="0" title="${esc(e.name)}"${calDragAttr(e, arch)} onclick="event.stopPropagation();openCalEntry(${e.id})" style="background:${esc(swatch)};color:${fg};"><span class="cal-chip-name">${esc(e.name)}</span></span>`;
   }
 
   const t = e.time
@@ -2757,7 +2757,7 @@ function calChipHTML(e) {
       ? `<span class="cal-chip-task" style="color:${esc(swatch)};cursor:default;">${e.completed ? "✓" : ""}</span>`
       : `<span class="cal-chip-task" role="button" tabindex="0" aria-label="Toggle done" style="color:${esc(swatch)};" onclick="event.stopPropagation();toggleTaskDone(${e.id})" title="${e.completed ? "Mark as not done" : "Mark as done"}">${e.completed ? "✓" : ""}</span>`
     : `<span class="cal-chip-dot" style="background:${esc(swatch)};"></span>`;
-  return `<span class="cal-chip plain${overdue ? " overdue" : ""}${e.completed ? " done" : ""}${arch ? " arch" : ""}" role="button" tabindex="0" title="${esc(e.name)}" onclick="event.stopPropagation();openCalEntry(${e.id})">${marker}${t}<span class="cal-chip-name">${esc(e.name)}</span></span>`;
+  return `<span class="cal-chip plain${overdue ? " overdue" : ""}${e.completed ? " done" : ""}${arch ? " arch" : ""}" role="button" tabindex="0" title="${esc(e.name)}"${calDragAttr(e, arch)} onclick="event.stopPropagation();openCalEntry(${e.id})">${marker}${t}<span class="cal-chip-name">${esc(e.name)}</span></span>`;
 }
 
 function renderCalendar() {
@@ -2952,7 +2952,7 @@ function calMonthHTML(dated, listHeight) {
             daySingles.length <= fitAll ? fitAll : Math.max(0, fitAll - 1);
           const chips = daySingles.slice(0, maxChips);
           const more = daySingles.length - chips.length;
-          return `<div class="cal-day${other ? " other-month" : ""}" role="button" tabindex="0" aria-label="${fmtDate(day.ds)}" onclick="calDayClick('${day.ds}')" style="padding-top:${28 + dayBarArea[i]}px;">
+          return `<div class="cal-day${other ? " other-month" : ""}" role="button" tabindex="0" aria-label="${fmtDate(day.ds)}" data-ds="${day.ds}" onclick="calDayClick('${day.ds}')" style="padding-top:${28 + dayBarArea[i]}px;">
           <span class="cal-day-num${day.ds === todayStr ? " today" : ""}" role="button" tabindex="0" onclick="event.stopPropagation();openCalDay('${day.ds}')" title="Show everything on this day">${day.d}</span>
           ${chips.map(calChipHTML).join("")}
           ${more > 0 ? `<span class="cal-more" role="button" tabindex="0" onclick="event.stopPropagation();openCalDay('${day.ds}')">+${more} more</span>` : ""}
@@ -2966,7 +2966,7 @@ function calMonthHTML(dated, listHeight) {
           const bg = color || "var(--accent)";
           const fg = color ? calTextOn(color) : "var(--accent-text)";
           const arch = calArchIdSet.has(b.e.id);
-          return `<div class="cal-bar${b.contL ? " cont-l" : ""}${b.contR ? " cont-r" : ""}${arch ? " arch" : ""}" role="button" tabindex="0" onclick="openCalEntry(${b.e.id})" title="${esc(b.e.name)}" style="left:calc(${b.s}/7*100% + 3px);width:calc(${b.en - b.s + 1}/7*100% - 6px);top:${28 + b.lane * 24}px;background:${esc(bg)};color:${fg};">${esc(b.e.name)}</div>`;
+          return `<div class="cal-bar${b.contL ? " cont-l" : ""}${b.contR ? " cont-r" : ""}${arch ? " arch" : ""}" role="button" tabindex="0"${calDragAttr(b.e, arch)} onclick="openCalEntry(${b.e.id})" title="${esc(b.e.name)}" style="left:calc(${b.s}/7*100% + 3px);width:calc(${b.en - b.s + 1}/7*100% - 6px);top:${28 + b.lane * 24}px;background:${esc(bg)};color:${fg};">${esc(b.e.name)}</div>`;
         })
         .join("") +
       `</div></div>`;
@@ -3125,7 +3125,118 @@ function calQuickAddSubmit() {
   commitNewEntry(entry); // sidebar form and any draft in it stay untouched
 }
 
+// ── Calendar drag to move (desktop) ──────────────────────────────────────────
+// Active entries only. Dropping on a day shifts the entry by the number of
+// days between the grabbed day and the drop day, so a multi-day bar keeps
+// its length whichever part was grabbed. Archived ghosts, Year view and
+// touch screens are excluded (HTML5 drag does not fire on touch).
+let calDrag = null; // { id, grabDs }
+function calDragAttr(e, arch) {
+  if (arch) return "";
+  return ` draggable="true" ondragstart="calDragStart(event,${e.id})" ondragend="calDragEnd()"`;
+}
+function calDayDiff(a, b) {
+  const [y1, m1, d1] = a.split("-").map(Number);
+  const [y2, m2, d2] = b.split("-").map(Number);
+  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
+}
+function calAddDays(ds, n) {
+  const [y, m, d] = ds.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + n));
+  return dt.toISOString().slice(0, 10);
+}
+// Which day cell is under the pointer. elementsFromPoint looks through the
+// bar layer, which sits above the cells (bars span several days).
+function calCellAt(x, y) {
+  for (const el of document.elementsFromPoint(x, y)) {
+    if (el.classList?.contains("cal-day") && el.dataset.ds) return el;
+  }
+  return null;
+}
+function calDsAt(x, y) {
+  for (const el of document.elementsFromPoint(x, y)) {
+    if (el.classList?.contains("cal-day") && el.dataset.ds) return el.dataset.ds;
+  }
+  return null;
+}
+function calDragStart(ev, id) {
+  const e = entries.find((x) => x.id === id);
+  if (!e) return;
+  ev.stopPropagation();
+  const inPopup = !!ev.target.closest?.("#cal-day-modal");
+  // Grabbed day: the cell under the pointer for grid chips/bars; for the
+  // day popup it is the day the popup shows.
+  let grabDs = inPopup
+    ? calDragPopupDs
+    : calDsAt(ev.clientX, ev.clientY) || e.deadline;
+  if (e.deadlineEnd && e.deadlineEnd > e.deadline) {
+    if (grabDs < e.deadline) grabDs = e.deadline;
+    if (grabDs > e.deadlineEnd) grabDs = e.deadlineEnd;
+  } else grabDs = e.deadline;
+  calDrag = { id, grabDs };
+  ev.dataTransfer.effectAllowed = "move";
+  ev.dataTransfer.setData("text/plain", String(id));
+  // After the drag image is taken (DOM changes inside dragstart can cancel it).
+  setTimeout(() => document.body.classList.add("cal-dragging"), 0);
+  // Let the popup get out of the way so the grid is reachable.
+  if (inPopup) setTimeout(closeCalDay, 0);
+}
+function calDragEnd() {
+  calDrag = null;
+  document.body.classList.remove("cal-dragging");
+  document
+    .querySelectorAll(".cal-day.drop-target")
+    .forEach((d) => d.classList.remove("drop-target"));
+}
+function calMoveEntry(id, newStart, newEnd) {
+  const e = entries.find((x) => x.id === id);
+  if (!e) return;
+  e.deadline = newStart;
+  if (e.deadlineEnd) e.deadlineEnd = newEnd || "";
+  touchEntry(e);
+  if (gcalToken) {
+    if (e.syncMode === "task") {
+      if (e.gcalTaskId) patchGTask(e, true);
+    } else if (e.gcalEventId) patchGCal(e, true);
+  }
+  save();
+  render();
+}
+document.addEventListener("dragover", (ev) => {
+  if (!calDrag) return;
+  const cell = calCellAt(ev.clientX, ev.clientY);
+  document.querySelectorAll(".cal-day.drop-target").forEach((d) => {
+    if (d !== cell) d.classList.remove("drop-target");
+  });
+  if (!cell) return;
+  ev.preventDefault();
+  ev.dataTransfer.dropEffect = "move";
+  cell.classList.add("drop-target");
+});
+document.addEventListener("drop", (ev) => {
+  if (!calDrag) return;
+  const cell = calCellAt(ev.clientX, ev.clientY);
+  const { id, grabDs } = calDrag;
+  calDragEnd();
+  if (!cell) return;
+  ev.preventDefault();
+  const e = entries.find((x) => x.id === id);
+  if (!e) return;
+  const shift = calDayDiff(grabDs, cell.dataset.ds);
+  if (!shift) return;
+  const before = { s: e.deadline, en: e.deadlineEnd || "" };
+  const s = calAddDays(e.deadline, shift);
+  const en = e.deadlineEnd ? calAddDays(e.deadlineEnd, shift) : "";
+  calMoveEntry(id, s, en);
+  toastWithUndo(`Moved “${e.name}” to ${fmtDate(s)}.`, () => {
+    calMoveEntry(id, before.s, before.en);
+    toast("Move undone.");
+  });
+});
+
+let calDragPopupDs = null;
 function openCalDay(ds) {
+  calDragPopupDs = ds;
   const items = calDayEntries(ds);
   document.getElementById("cal-day-title").textContent = fmtDate(ds);
   document.getElementById("cal-day-body").innerHTML = items.length
@@ -3137,7 +3248,7 @@ function openCalDay(ds) {
           const t = e.time
             ? `<span class="cal-day-item-time">${fmtTime(e.time)}${e.timeTo ? "–" + fmtTime(e.timeTo) : ""}</span>`
             : "";
-          return `<div class="cal-day-item${arch ? " arch" : ""}" role="button" tabindex="0" onclick="closeCalDay();openCalEntry(${e.id})"><span class="cal-day-dot" style="background:${esc(color)};"></span><span class="cal-day-item-name">${esc(e.name)}</span>${t}</div>`;
+          return `<div class="cal-day-item${arch ? " arch" : ""}" role="button" tabindex="0"${calDragAttr(e, arch)} onclick="closeCalDay();openCalEntry(${e.id})"><span class="cal-day-dot" style="background:${esc(color)};"></span><span class="cal-day-item-name">${esc(e.name)}</span>${t}</div>`;
         })
         .join("")
     : '<p style="font-size:13px;color:var(--text3);">Nothing on this day.</p>';
@@ -5502,9 +5613,17 @@ function saveSettings() {
 // ── Changelog ──────────────────────────────────────────────────────────────
 const CHANGELOG = [
   {
-    version: "v2",
+    version: "v3",
     date: "December 5, 2026",
     latest: true,
+    items: [
+      "Drag an entry to another day in the Month calendar to move it (computer only for now). Multi-day entries keep their length; entries hidden under \"+N more\" can be dragged from the day pop-up. An Undo button appears after every move, and the change is sent to Google Calendar/Tasks",
+    ],
+  },
+  {
+    version: "v2",
+    date: "December 5, 2026",
+    latest: false,
     items: [
       "Calendar view has its own side column: totals, a Month/Year summary per type (how many scheduled and how many done; done means a ticked task or an archived entry), type filters, search and View Archive",
       "In Calendar view the New entry form and Export & Import open from the menu button at the top left; List view is unchanged",

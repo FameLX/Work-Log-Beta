@@ -3141,3 +3141,18 @@
       #archive-count:empty {
         display: none;
       }
+
+      /* ── Calendar drag to move (dev v3) ─────────────────────────────── */
+      .cal-chip[draggable="true"],
+      .cal-bar[draggable="true"],
+      .cal-day-item[draggable="true"] {
+        cursor: grab;
+      }
+      body.cal-dragging .cal-chip,
+      body.cal-dragging .cal-bar {
+        opacity: 0.85;
+      }
+      .cal-day.drop-target {
+        background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+        box-shadow: inset 0 0 0 2px var(--accent);
+      }
