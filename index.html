@@ -1,4 +1,4 @@
-<!-- Work Log DEV v3 --><!doctype html>
+<!-- Work Log DEV v4 --><!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -3241,7 +3241,7 @@
             onclick="openChangelog()"
             style="cursor: pointer; text-decoration: none; user-select: none"
             title="View changelog"
-            >/ v3</span
+            >/ v4</span
           >
         </div>
         <div class="topbar-spacer"></div>
@@ -4931,10 +4931,29 @@ function allTypes() {
 // deployed code, which always sends this exact string. If this ever diverges
 // from production's copy, "Connect Google Calendar" silently breaks here.
 const GCAL_OAUTH_MESSAGE_TYPE = "wl2_gcal_token";
+const GCAL_OAUTH_CODE_TYPE = "wl2_gcal_code";
 
 // If this page load is the OAuth popup (URL has #access_token=...), grab the
 // token, hand it back to the window that opened us, then close.
 (function captureOAuthRedirect() {
+  // Long-lived sign-in: Google sends ?code=…&state=wl… back to this page.
+  const q = new URLSearchParams(location.search);
+  if ((q.get("state") || "").startsWith("wl") && window.opener) {
+    try {
+      window.opener.postMessage(
+        {
+          type: GCAL_OAUTH_CODE_TYPE,
+          code: q.get("code"),
+          state: q.get("state"),
+          error: q.get("error"),
+        },
+        location.origin,
+      );
+    } catch (e) {}
+    history.replaceState(null, "", location.pathname);
+    window.close();
+    return;
+  }
   if (location.hash && location.hash.indexOf("access_token=") !== -1) {
     const params = new URLSearchParams(location.hash.slice(1));
     const token = params.get("access_token");
@@ -4956,9 +4975,130 @@ const GCAL_OAUTH_MESSAGE_TYPE = "wl2_gcal_token";
 window.addEventListener("message", function (ev) {
   if (ev.origin !== location.origin) return;
   if (ev.data && ev.data.type === GCAL_OAUTH_MESSAGE_TYPE && ev.data.token) {
+    // 1-hour sign-in: no renewable token goes with it.
+    gcalForgetRenewal();
     gcalApplyToken(ev.data.token);
   }
+  if (ev.data && ev.data.type === GCAL_OAUTH_CODE_TYPE) {
+    if (ev.data.error || !ev.data.code) {
+      toast("Google sign-in was cancelled.");
+      return;
+    }
+    gcalExchangeCode(ev.data.code, ev.data.state);
+  }
 });
+
+// ── Long-lived Google sign-in (Cloudflare Worker "worklog-gauth") ─────────
+// Google access tokens always last 1 hour. The Worker holds the client
+// secret and swaps a sign-in code for a renewable token, which it hands back
+// ENCRYPTED (useless without the Worker). Every Google API call goes through
+// the fetch wrapper below: it renews the 1-hour token shortly before it runs
+// out, and once more if Google answers 401. Only when renewal itself fails
+// (revoked, 6 months unused, password change) does the "Reconnect" prompt
+// appear. The renewable token stays on this device; it is never synced.
+const GAUTH_URL = "https://worklog-gauth.phurint2283.workers.dev";
+let gcalRT = localStorage.getItem("wl2dev_gcal_rt") || "";
+let gcalTokenExp = +localStorage.getItem("wl2dev_gcal_token_exp") || 0;
+let gcalNativeFetch = window.fetch.bind(window);
+let gcalRenewing = null;
+// The long-lived flow needs a registered https redirect; opened from disk
+// (file://) the app falls back to the 1-hour sign-in.
+function gcalCodeFlowAvailable() {
+  return location.origin === "https://famelx.github.io";
+}
+function gcalRedirectUri() {
+  return location.origin + location.pathname.replace(/index\.html$/, "");
+}
+function gcalSetAccess(token, expiresIn) {
+  gcalToken = token;
+  localStorage.setItem("wl2dev_gcal_token", token);
+  gcalTokenExp = Date.now() + (Number(expiresIn) || 3600) * 1000;
+  localStorage.setItem("wl2dev_gcal_token_exp", String(gcalTokenExp));
+  if (gcalExpired) {
+    clearGCalExpired();
+    document.getElementById("gcal-pill")?.classList.add("connected");
+    const t = document.getElementById("gcal-pill-text");
+    if (t) t.textContent = "Calendar connected";
+  }
+}
+function gcalForgetRenewal() {
+  gcalRT = "";
+  gcalTokenExp = 0;
+  localStorage.removeItem("wl2dev_gcal_rt");
+  localStorage.removeItem("wl2dev_gcal_token_exp");
+}
+// One renewal at a time; parallel callers share it.
+function gcalRenew() {
+  if (!gcalRT) return Promise.resolve(false);
+  if (gcalRenewing) return gcalRenewing;
+  gcalRenewing = (async () => {
+    try {
+      const r = await gcalNativeFetch(GAUTH_URL + "/refresh", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rt: gcalRT }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.access_token) {
+        gcalSetAccess(d.access_token, d.expires_in);
+        return true;
+      }
+      // 401 = Google no longer accepts the renewable token: sign in again.
+      if (r.status === 401) gcalForgetRenewal();
+      return false;
+    } catch {
+      return false; // offline: not proof of anything, try again next call
+    } finally {
+      gcalRenewing = null;
+    }
+  })();
+  return gcalRenewing;
+}
+window.fetch = async function (input, init) {
+  const url = typeof input === "string" ? input : (input && input.url) || "";
+  if (!gcalRT || !/^https:\/\/[a-z]+\.googleapis\.com\//.test(url))
+    return gcalNativeFetch(input, init);
+  if (!gcalTokenExp || Date.now() > gcalTokenExp - 2 * 60 * 1000)
+    await gcalRenew();
+  const withToken = () => ({
+    ...(init || {}),
+    headers: { ...((init && init.headers) || {}), Authorization: `Bearer ${gcalToken}` },
+  });
+  let res = await gcalNativeFetch(input, withToken());
+  if (res.status === 401 && (await gcalRenew()))
+    res = await gcalNativeFetch(input, withToken());
+  return res;
+};
+async function gcalExchangeCode(code, state) {
+  const want = localStorage.getItem("wl2dev_gcal_oauth_state");
+  localStorage.removeItem("wl2dev_gcal_oauth_state");
+  if (!want || state !== want) {
+    toast("That sign-in reply didn't match. Please try again.");
+    return;
+  }
+  toast("Finishing Google sign-in…", 3000);
+  try {
+    const r = await gcalNativeFetch(GAUTH_URL + "/exchange", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, redirect_uri: gcalRedirectUri() }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.access_token)
+      throw new Error(d.detail || d.error || "HTTP " + r.status);
+    if (d.rt) {
+      gcalRT = d.rt;
+      localStorage.setItem("wl2dev_gcal_rt", d.rt);
+    }
+    gcalSetAccess(d.access_token, d.expires_in);
+    gcalApplyToken(d.access_token);
+  } catch (err) {
+    toast(
+      `Google sign-in failed (${err.message}). Try "1-hour sign-in" instead.`,
+      7000,
+    );
+  }
+}
 
 // Audit fix: icon-only buttons had a `title` tooltip but no accessible name
 // (title isn't reliably read by screen readers and never appears on touch),
@@ -8965,8 +9105,9 @@ function openGCalModal() {
     } else {
       statusEl.style.color = "var(--success)";
       statusEl.style.background = "var(--success-bg)";
-      statusEl.innerHTML =
-        "<strong>✓ Google Calendar is connected.</strong> New entries with a deadline sync automatically.";
+      statusEl.innerHTML = gcalRT
+        ? "<strong>✓ Google Calendar is connected.</strong> Stays signed in: the connection renews itself."
+        : "<strong>✓ Google Calendar is connected.</strong> New entries with a deadline sync automatically. This sign-in lasts 1 hour; Reconnect to stay signed in.";
     }
     document.getElementById("gcal-modal-actions").innerHTML =
       `<button class="btn" onclick="closeGCalModal()">Close</button><button class="btn" onclick="gcalDisconnect()" style="color:var(--danger);">Disconnect</button><button class="btn btn-primary" onclick="gcalAuthorise()">Reconnect</button>`;
@@ -8974,7 +9115,11 @@ function openGCalModal() {
   } else {
     document.getElementById("gcal-client-id").value = gcalClientId;
     document.getElementById("gcal-modal-actions").innerHTML =
-      `<button class="btn" onclick="closeGCalModal()">Cancel</button><button class="btn btn-primary" onclick="gcalAuthorise()">Authorise with Google</button>`;
+      `<button class="btn" onclick="closeGCalModal()">Cancel</button>` +
+      (gcalCodeFlowAvailable()
+        ? `<button class="btn" onclick="gcalAuthorise(true)" title="Older sign-in that expires after 1 hour. Use only if the normal sign-in fails.">1-hour sign-in</button>`
+        : "") +
+      `<button class="btn btn-primary" onclick="gcalAuthorise()">Authorise with Google</button>`;
   }
   document.getElementById("gcal-modal").classList.add("open");
 }
@@ -8992,6 +9137,13 @@ document
   });
 
 function gcalDisconnect() {
+  if (gcalRT)
+    gcalNativeFetch(GAUTH_URL + "/revoke", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rt: gcalRT }),
+    }).catch(() => {});
+  gcalForgetRenewal();
   gcalToken = null;
   localStorage.removeItem("wl2dev_gcal_token");
   clearGCalExpired();
@@ -9002,7 +9154,7 @@ function gcalDisconnect() {
   toast("Google Calendar disconnected.");
 }
 
-function gcalAuthorise() {
+function gcalAuthorise(legacy) {
   // When reconnecting from the connected state, the setup section (with the
   // Client ID field) is hidden — fall back to the saved Client ID instead.
   const cidInput = document.getElementById("gcal-client-id");
@@ -9020,8 +9172,19 @@ function gcalAuthorise() {
   const scope = encodeURIComponent(
     "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/tasks https://www.googleapis.com/auth/drive.appdata",
   );
-  const redirect = encodeURIComponent("https://famelx.github.io/Work-Log/");
-  const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(cid)}&redirect_uri=${redirect}&response_type=token&scope=${scope}&prompt=consent`;
+  let authUrl;
+  if (!legacy && gcalCodeFlowAvailable()) {
+    // Long-lived: Google returns a one-time code to THIS site's address;
+    // the Worker swaps it for a renewable token. `state` ties the reply to
+    // this request.
+    const state =
+      "wl" + Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
+    localStorage.setItem("wl2dev_gcal_oauth_state", state);
+    authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(cid)}&redirect_uri=${encodeURIComponent(gcalRedirectUri())}&response_type=code&access_type=offline&prompt=consent&include_granted_scopes=true&scope=${scope}&state=${state}`;
+  } else {
+    const redirect = encodeURIComponent("https://famelx.github.io/Work-Log/");
+    authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(cid)}&redirect_uri=${redirect}&response_type=token&scope=${scope}&prompt=consent`;
+  }
   const popup = window.open(authUrl, "gcal_oauth", "width=520,height=620");
   // The popup will auto-send the token back via postMessage; show the manual
   // paste box only as a fallback in case the popup can't reach us.
@@ -10408,9 +10571,19 @@ function saveSettings() {
 // ── Changelog ──────────────────────────────────────────────────────────────
 const CHANGELOG = [
   {
-    version: "v3",
+    version: "v4",
     date: "December 5, 2026",
     latest: true,
+    items: [
+      "Google Calendar stays connected: sign in once and the connection renews itself in the background, instead of expiring every hour. You only sign in again if you disconnect, change your Google password, or don't use the app for 6 months",
+      "Disconnect now fully removes Work Log's access from your Google account",
+      "The old sign-in is still there as \"1-hour sign-in\" in case the new one fails",
+    ],
+  },
+  {
+    version: "v3",
+    date: "December 5, 2026",
+    latest: false,
     items: [
       "Drag an entry to another day in the Month calendar to move it (computer only for now). Multi-day entries keep their length; entries hidden under \"+N more\" can be dragged from the day pop-up. An Undo button appears after every move, and the change is sent to Google Calendar/Tasks",
     ],
