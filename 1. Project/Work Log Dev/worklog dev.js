@@ -5857,9 +5857,17 @@ function saveSettings() {
 // ── Changelog ──────────────────────────────────────────────────────────────
 const CHANGELOG = [
   {
-    version: "v5",
+    version: "v6",
     date: "December 5, 2026",
     latest: true,
+    items: [
+      "Calendar entries show an outline when the mouse is over them, so you can see exactly which entry you are about to open, tick or drag",
+    ],
+  },
+  {
+    version: "v5",
+    date: "December 5, 2026",
+    latest: false,
     items: [
       "List view now uses the same layout as Calendar view: the side column (totals, summary, filters, search, Select, Sort, View Archive) stays put and the New entry form opens from the menu button in both, so switching views only swaps the calendar and the list",
       "The summary has ‹ › arrows to change month or year from either view",

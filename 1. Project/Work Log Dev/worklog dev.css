@@ -3211,3 +3211,22 @@
         font-weight: 700;
         margin-right: 4px;
       }
+
+      /* ── Hover ring on calendar entries (dev v6) ──────────────────────
+         Shows the exact clickable area and which entry the pointer is on.
+         Mouse/trackpad only (no sticky hover on touch); thinner and in the
+         text colour so it never reads as the 2px accent "selected" ring. */
+      @media (hover: hover) {
+        body:not(.cal-dragging) .cal-chip:hover,
+        body:not(.cal-dragging) .cal-bar:hover,
+        body:not(.cal-dragging) .cal-day-item:hover {
+          outline: 1.5px solid var(--text2);
+          outline-offset: 1px;
+        }
+        body:not(.cal-dragging) .cal-chip.sel:hover,
+        body:not(.cal-dragging) .cal-bar.sel:hover,
+        body:not(.cal-dragging) .cal-day-item.sel:hover {
+          outline: 2px solid var(--accent);
+          outline-offset: 2px;
+        }
+      }
