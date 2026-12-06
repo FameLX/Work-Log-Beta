@@ -1,4 +1,4 @@
-<!-- Work Log v3.0 --><!doctype html>
+<!-- Work Log DEV v8 --><!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -10,16 +10,16 @@
       // the same thing with full state (saved-theme lookup etc.).
       (function () {
         try {
-          var cur = localStorage.getItem("wl2_current_theme") || "default";
+          var cur = localStorage.getItem("wl2dev_current_theme") || "default";
           var root = document.documentElement;
           var tokens = null;
           if (cur === "custom") {
             tokens = JSON.parse(
-              localStorage.getItem("wl2_custom_tokens") || "{}",
+              localStorage.getItem("wl2dev_custom_tokens") || "{}",
             );
           } else if (cur.indexOf("saved:") === 0) {
             var list = JSON.parse(
-              localStorage.getItem("wl2_saved_themes") || "[]",
+              localStorage.getItem("wl2dev_saved_themes") || "[]",
             );
             for (var i = 0; i < list.length; i++)
               if ("saved:" + list[i].id === cur) tokens = list[i].tokens;
@@ -3316,13 +3316,13 @@
             src="ce-logo.png"
             alt="Carrier Engagement"
             style="height: 32px; width: auto; display: block"
-          />Work Log
+          />Work Log DEV
           <span
             id="version-pill"
             onclick="openChangelog()"
             style="cursor: pointer; text-decoration: none; user-select: none"
             title="View changelog"
-            >/ v3.0</span
+            >/ v8</span
           >
         </div>
         <div class="topbar-spacer"></div>
@@ -4884,10 +4884,53 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script>
+// ── One-time migration: dev/beta used to share the 'wl2_' keys with
+// production (same GitHub Pages origin). Copy any old shared data into the
+// new 'wl2dev_' namespace once, without touching or deleting the old keys —
+// production keeps reading 'wl2_' untouched.
+(function migrateToDevNamespace() {
+  if (localStorage.getItem("wl2dev_migrated")) return;
+  const oldKeys = [
+    "wl2_archived",
+    "wl2_current_theme",
+    "wl2_custom_tokens",
+    "wl2_custom_type_order",
+    "wl2_custom_types",
+    "wl2_entries",
+    "wl2_gcal_client_id",
+    "wl2_gcal_token",
+    "wl2_saved_themes",
+    "wl2_trash",
+    "wl2_type_colors",
+    "wl2_type_gcal_ids",
+    "wl2_type_order",
+  ];
+  oldKeys.forEach((oldKey) => {
+    const newKey = oldKey.replace("wl2_", "wl2dev_");
+    if (localStorage.getItem(newKey) === null) {
+      const oldVal = localStorage.getItem(oldKey);
+      if (oldVal !== null) localStorage.setItem(newKey, oldVal);
+    }
+  });
+  localStorage.setItem("wl2dev_migrated", "1");
+})();
+// Retro-fix: the original migration list omitted wl2_custom_tokens, so users
+// who already migrated kept a custom theme name with an empty palette. This
+// runs outside the migrated guard and is idempotent.
+if (
+  localStorage.getItem("wl2dev_custom_tokens") === null &&
+  localStorage.getItem("wl2_custom_tokens") !== null
+) {
+  localStorage.setItem(
+    "wl2dev_custom_tokens",
+    localStorage.getItem("wl2_custom_tokens"),
+  );
+}
+
 // ── State ──────────────────────────────────────────────────────────────────
-let entries = JSON.parse(localStorage.getItem("wl2_entries") || "[]");
-let archived = JSON.parse(localStorage.getItem("wl2_archived") || "[]");
-let trash = JSON.parse(localStorage.getItem("wl2_trash") || "[]");
+let entries = JSON.parse(localStorage.getItem("wl2dev_entries") || "[]");
+let archived = JSON.parse(localStorage.getItem("wl2dev_archived") || "[]");
+let trash = JSON.parse(localStorage.getItem("wl2dev_trash") || "[]");
 // Migration: add updated field to old entries that don't have it
 entries.forEach((e) => {
   if (!e.updated) e.updated = e.created;
@@ -4908,19 +4951,19 @@ trash.forEach((e) => {
   const before = trash.length;
   trash = trash.filter((e) => new Date(e.deletedAt).getTime() > cutoff);
   if (trash.length !== before)
-    localStorage.setItem("wl2_trash", JSON.stringify(trash));
+    localStorage.setItem("wl2dev_trash", JSON.stringify(trash));
 })();
 let viewMode = "active"; // 'active' or 'archive'
 let viewLayout = "calendar"; // always start on calendar — list is a per-session choice, never persisted
-let calView = localStorage.getItem("wl2_cal_view") || "month"; // 'month' or 'year'
-let calYearArchived = localStorage.getItem("wl2_cal_year_arch") !== "0"; // archived rings in Year view (default on)
+let calView = localStorage.getItem("wl2dev_cal_view") || "month"; // 'month' or 'year'
+let calYearArchived = localStorage.getItem("wl2dev_cal_year_arch") !== "0"; // archived rings in Year view (default on)
 let calYear = new Date().getFullYear();
 let calMonth = new Date().getMonth(); // 0-11, displayed calendar month
 let calEntryId = null; // entry shown in the calendar popover
 let calArchIdSet = new Set(); // archived entry ids currently shown in the month grid
 let searchQuery = "";
-let gcalToken = localStorage.getItem("wl2_gcal_token") || null;
-let gcalClientId = localStorage.getItem("wl2_gcal_client_id") || "";
+let gcalToken = localStorage.getItem("wl2dev_gcal_token") || null;
+let gcalClientId = localStorage.getItem("wl2dev_gcal_client_id") || "";
 let selectedFilterTypes = []; // empty = All
 let sortMode = "deadline";
 let sortDir = "desc"; // deadline default: furthest first
@@ -4942,15 +4985,15 @@ function buildGTaskTitle(entry) {
   return entry.time ? `${fmtTime12(entry.time)} | ${entry.name}` : entry.name;
 }
 let customTypes = JSON.parse(
-  localStorage.getItem("wl2_custom_types") || "[]",
+  localStorage.getItem("wl2dev_custom_types") || "[]",
 );
 let customTypeOrder = JSON.parse(
-  localStorage.getItem("wl2_custom_type_order") || "[]",
+  localStorage.getItem("wl2dev_custom_type_order") || "[]",
 );
-let typeOrder = JSON.parse(localStorage.getItem("wl2_type_order") || "[]");
-let typeColors = JSON.parse(localStorage.getItem("wl2_type_colors") || "{}");
+let typeOrder = JSON.parse(localStorage.getItem("wl2dev_type_order") || "[]");
+let typeColors = JSON.parse(localStorage.getItem("wl2dev_type_colors") || "{}");
 let typeGCalIds = JSON.parse(
-  localStorage.getItem("wl2_type_gcal_ids") || "{}",
+  localStorage.getItem("wl2dev_type_gcal_ids") || "{}",
 );
 
 function allTypes() {
@@ -5045,8 +5088,8 @@ window.addEventListener("message", function (ev) {
 // (revoked, 6 months unused, password change) does the "Reconnect" prompt
 // appear. The renewable token stays on this device; it is never synced.
 const GAUTH_URL = "https://worklog-gauth.phurint2283.workers.dev";
-let gcalRT = localStorage.getItem("wl2_gcal_rt") || "";
-let gcalTokenExp = +localStorage.getItem("wl2_gcal_token_exp") || 0;
+let gcalRT = localStorage.getItem("wl2dev_gcal_rt") || "";
+let gcalTokenExp = +localStorage.getItem("wl2dev_gcal_token_exp") || 0;
 let gcalNativeFetch = window.fetch.bind(window);
 let gcalRenewing = null;
 // The long-lived flow needs a registered https redirect; opened from disk
@@ -5059,9 +5102,9 @@ function gcalRedirectUri() {
 }
 function gcalSetAccess(token, expiresIn) {
   gcalToken = token;
-  localStorage.setItem("wl2_gcal_token", token);
+  localStorage.setItem("wl2dev_gcal_token", token);
   gcalTokenExp = Date.now() + (Number(expiresIn) || 3600) * 1000;
-  localStorage.setItem("wl2_gcal_token_exp", String(gcalTokenExp));
+  localStorage.setItem("wl2dev_gcal_token_exp", String(gcalTokenExp));
   if (gcalExpired) {
     clearGCalExpired();
     document.getElementById("gcal-pill")?.classList.add("connected");
@@ -5072,8 +5115,8 @@ function gcalSetAccess(token, expiresIn) {
 function gcalForgetRenewal() {
   gcalRT = "";
   gcalTokenExp = 0;
-  localStorage.removeItem("wl2_gcal_rt");
-  localStorage.removeItem("wl2_gcal_token_exp");
+  localStorage.removeItem("wl2dev_gcal_rt");
+  localStorage.removeItem("wl2dev_gcal_token_exp");
 }
 // One renewal at a time; parallel callers share it.
 function gcalRenew() {
@@ -5118,8 +5161,8 @@ window.fetch = async function (input, init) {
   return res;
 };
 async function gcalExchangeCode(code, state) {
-  const want = localStorage.getItem("wl2_gcal_oauth_state");
-  localStorage.removeItem("wl2_gcal_oauth_state");
+  const want = localStorage.getItem("wl2dev_gcal_oauth_state");
+  localStorage.removeItem("wl2dev_gcal_oauth_state");
   if (!want || state !== want) {
     toast("That sign-in reply didn't match. Please try again.");
     return;
@@ -5136,7 +5179,7 @@ async function gcalExchangeCode(code, state) {
       throw new Error(d.detail || d.error || "HTTP " + r.status);
     if (d.rt) {
       gcalRT = d.rt;
-      localStorage.setItem("wl2_gcal_rt", d.rt);
+      localStorage.setItem("wl2dev_gcal_rt", d.rt);
     }
     gcalSetAccess(d.access_token, d.expires_in);
     gcalApplyToken(d.access_token);
@@ -6034,22 +6077,22 @@ async function saveEdit(id) {
 }
 
 function save() {
-  localStorage.setItem("wl2_entries", JSON.stringify(entries));
-  localStorage.setItem("wl2_archived", JSON.stringify(archived));
+  localStorage.setItem("wl2dev_entries", JSON.stringify(entries));
+  localStorage.setItem("wl2dev_archived", JSON.stringify(archived));
   syncDirty = true;
   scheduleSync();
 }
 function saveTrash() {
-  localStorage.setItem("wl2_trash", JSON.stringify(trash));
+  localStorage.setItem("wl2dev_trash", JSON.stringify(trash));
   syncDirty = true;
 }
 // Persist all lists WITHOUT marking data dirty or scheduling a sync — for the
 // merge itself, whose writes must never re-arm the next sync (that was the
 // v1.6.17-26 infinite 4-second sync loop).
 function persistMerged() {
-  localStorage.setItem("wl2_entries", JSON.stringify(entries));
-  localStorage.setItem("wl2_archived", JSON.stringify(archived));
-  localStorage.setItem("wl2_trash", JSON.stringify(trash));
+  localStorage.setItem("wl2dev_entries", JSON.stringify(entries));
+  localStorage.setItem("wl2dev_archived", JSON.stringify(archived));
+  localStorage.setItem("wl2dev_trash", JSON.stringify(trash));
   saveTombstones();
 }
 
@@ -7655,12 +7698,12 @@ function calSetYear(y) {
 }
 function calSetCalView(v) {
   calView = v;
-  localStorage.setItem("wl2_cal_view", v);
+  localStorage.setItem("wl2dev_cal_view", v);
   render();
 }
 function calToggleYearArchived() {
   calYearArchived = !calYearArchived;
-  localStorage.setItem("wl2_cal_year_arch", calYearArchived ? "1" : "0");
+  localStorage.setItem("wl2dev_cal_year_arch", calYearArchived ? "1" : "0");
   render();
 }
 function calOpenMonth(m) {
@@ -7672,7 +7715,7 @@ function calOpenDayFromYear(ds) {
   calYear = parseInt(p[0]);
   calMonth = parseInt(p[1]) - 1;
   calView = "month";
-  localStorage.setItem("wl2_cal_view", "month");
+  localStorage.setItem("wl2dev_cal_view", "month");
   render();
   openCalDay(ds);
 }
@@ -9274,7 +9317,7 @@ function gcalDisconnect() {
     }).catch(() => {});
   gcalForgetRenewal();
   gcalToken = null;
-  localStorage.removeItem("wl2_gcal_token");
+  localStorage.removeItem("wl2dev_gcal_token");
   clearGCalExpired();
   document.getElementById("gcal-pill").classList.remove("connected");
   document.getElementById("gcal-pill-text").textContent =
@@ -9297,7 +9340,7 @@ function gcalAuthorise(legacy) {
     return;
   }
   gcalClientId = cid;
-  localStorage.setItem("wl2_gcal_client_id", cid);
+  localStorage.setItem("wl2dev_gcal_client_id", cid);
   const scope = encodeURIComponent(
     "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/tasks https://www.googleapis.com/auth/drive.appdata",
   );
@@ -9308,7 +9351,7 @@ function gcalAuthorise(legacy) {
     // this request.
     const state =
       "wl" + Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
-    localStorage.setItem("wl2_gcal_oauth_state", state);
+    localStorage.setItem("wl2dev_gcal_oauth_state", state);
     authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(cid)}&redirect_uri=${encodeURIComponent(gcalRedirectUri())}&response_type=code&access_type=offline&prompt=consent&include_granted_scopes=true&scope=${scope}&state=${state}`;
   } else {
     const redirect = encodeURIComponent("https://famelx.github.io/Work-Log/");
@@ -9354,7 +9397,7 @@ function gcalSaveToken() {
 // automatic postMessage capture and by the manual-paste fallback.
 function gcalApplyToken(t) {
   gcalToken = t;
-  localStorage.setItem("wl2_gcal_token", t);
+  localStorage.setItem("wl2dev_gcal_token", t);
   clearGCalExpired();
   document.getElementById("gcal-pill").classList.add("connected");
   document.getElementById("gcal-pill-text").textContent = "Calendar connected";
@@ -9854,27 +9897,27 @@ async function deleteFromGTask(entry, silent = false) {
 // id, newest effective timestamp wins per entry; tombstones (permanent
 // deletes) kill an entry everywhere unless it was edited after the delete.
 // Theme/UI settings deliberately NOT synced (per-device preference).
-const SYNC_NS = "wl2_"; // becomes 'wl2_' via the production promotion transform
+const SYNC_NS = "wl2dev_"; // becomes 'wl2_' via the production promotion transform
 const SYNC_FILE_NAME =
   SYNC_NS === "wl2_" ? "worklog-sync.json" : "worklog-dev-sync.json";
-let tombstones = JSON.parse(localStorage.getItem("wl2_tombstones") || "[]"); // [{id, ts}]
+let tombstones = JSON.parse(localStorage.getItem("wl2dev_tombstones") || "[]"); // [{id, ts}]
 let typeTombstones = JSON.parse(
-  localStorage.getItem("wl2_type_tombstones") || "[]",
+  localStorage.getItem("wl2dev_type_tombstones") || "[]",
 ); // [{name, ts}] — deleted custom types, so a union merge doesn't resurrect them
 function saveTypeTombstones() {
   localStorage.setItem(
-    "wl2_type_tombstones",
+    "wl2dev_type_tombstones",
     JSON.stringify(typeTombstones),
   );
 }
-let syncFileId = localStorage.getItem("wl2_sync_file_id") || null;
+let syncFileId = localStorage.getItem("wl2dev_sync_file_id") || null;
 let syncInProgress = false;
 let syncDebounceTimer = null;
 let syncPendingAgain = false; // a save happened while a sync was in flight
 let syncDirty = false; // local data changed since the last successful upload
 
 function saveTombstones() {
-  localStorage.setItem("wl2_tombstones", JSON.stringify(tombstones));
+  localStorage.setItem("wl2dev_tombstones", JSON.stringify(tombstones));
 }
 function addTombstones(ids) {
   const ts = Date.now();
@@ -9907,7 +9950,7 @@ function buildSyncPayload() {
   return {
     version: 1,
     savedAt: new Date().toISOString(),
-    settingsUpdatedAt: localStorage.getItem("wl2_settings_updated") || "",
+    settingsUpdatedAt: localStorage.getItem("wl2dev_settings_updated") || "",
     entries,
     archived,
     trash,
@@ -10088,7 +10131,7 @@ function mergeSync(remote) {
   // Per-field conflicts (colour, GCal id, order) are settled by whichever
   // side has the newer settings stamp. Deletions travel via typeTombstones
   // so a union merge doesn't resurrect a type someone removed on purpose.
-  const localTs = localStorage.getItem("wl2_settings_updated") || "";
+  const localTs = localStorage.getItem("wl2dev_settings_updated") || "";
   const remoteTs = remote.settingsUpdatedAt || "";
   if (Array.isArray(remote.customTypes)) {
     const remoteNewer = remoteTs > localTs;
@@ -10157,15 +10200,15 @@ function mergeSync(remote) {
       .map((n) => ({ name: n, ts: typeTombMap[n] }));
     saveTypeTombstones();
 
-    localStorage.setItem("wl2_custom_types", JSON.stringify(customTypes));
-    localStorage.setItem("wl2_type_colors", JSON.stringify(typeColors));
-    localStorage.setItem("wl2_type_gcal_ids", JSON.stringify(typeGCalIds));
+    localStorage.setItem("wl2dev_custom_types", JSON.stringify(customTypes));
+    localStorage.setItem("wl2dev_type_colors", JSON.stringify(typeColors));
+    localStorage.setItem("wl2dev_type_gcal_ids", JSON.stringify(typeGCalIds));
     localStorage.setItem(
-      "wl2_custom_type_order",
+      "wl2dev_custom_type_order",
       JSON.stringify(customTypeOrder),
     );
-    localStorage.setItem("wl2_type_order", JSON.stringify(typeOrder));
-    if (remoteNewer) localStorage.setItem("wl2_settings_updated", remoteTs);
+    localStorage.setItem("wl2dev_type_order", JSON.stringify(typeOrder));
+    if (remoteNewer) localStorage.setItem("wl2dev_settings_updated", remoteTs);
     populateTypeSelects();
   }
 
@@ -10206,9 +10249,9 @@ async function performSync(manual = false) {
   updateSyncStatusUI("Syncing…");
   try {
     // One-time safety snapshot of local data before the first merge ever runs
-    if (!localStorage.getItem("wl2_pre_sync_backup")) {
+    if (!localStorage.getItem("wl2dev_pre_sync_backup")) {
       localStorage.setItem(
-        "wl2_pre_sync_backup",
+        "wl2dev_pre_sync_backup",
         JSON.stringify({
           at: new Date().toISOString(),
           entries,
@@ -10252,10 +10295,10 @@ async function performSync(manual = false) {
       }
       if (newId && newId !== syncFileId) {
         syncFileId = newId;
-        localStorage.setItem("wl2_sync_file_id", newId);
+        localStorage.setItem("wl2dev_sync_file_id", newId);
       }
     }
-    localStorage.setItem("wl2_last_sync", new Date().toISOString());
+    localStorage.setItem("wl2dev_last_sync", new Date().toISOString());
     if (stats.pulled || stats.removed) {
       // Never re-render over an open inline edit — it would rebuild the card
       // from stored state and wipe the user's typing. The save/cancel that
@@ -10307,7 +10350,7 @@ function updateSyncStatusUI(override) {
     el.textContent = override;
     return;
   }
-  const last = localStorage.getItem("wl2_last_sync");
+  const last = localStorage.getItem("wl2dev_last_sync");
   const pend = gcalPendingCount();
   el.textContent =
     (last
@@ -10397,7 +10440,7 @@ let pendingCustomEdited = false; // user tweaked individual colours (a custom lo
 function activeThemeName() {
   return pendingTheme !== null
     ? pendingTheme
-    : localStorage.getItem("wl2_current_theme") || "default";
+    : localStorage.getItem("wl2dev_current_theme") || "default";
 }
 
 function openSettings() {
@@ -10411,7 +10454,7 @@ function openSettings() {
     savedThemes: JSON.stringify(savedThemes),
   };
   settingsDirty = false;
-  pendingTheme = localStorage.getItem("wl2_current_theme") || "default";
+  pendingTheme = localStorage.getItem("wl2dev_current_theme") || "default";
   pendingCustomEdited = false;
   buildSettingsUI();
   document.getElementById("settings-overlay").classList.add("open");
@@ -10440,7 +10483,7 @@ function discardSettingsChanges() {
   BUILTIN_TYPES.length = 0;
   BUILTIN_TYPES.push(...settingsSnapshot.builtinTypes);
   savedThemes = JSON.parse(settingsSnapshot.savedThemes);
-  localStorage.setItem("wl2_saved_themes", JSON.stringify(savedThemes));
+  localStorage.setItem("wl2dev_saved_themes", JSON.stringify(savedThemes));
   pendingTheme = null;
   pendingCustomEdited = false;
   loadTheme();
@@ -10638,14 +10681,14 @@ function saveSettings() {
     }
     if (gcalEl) typeGCalIds[t] = gcalEl.value;
   });
-  localStorage.setItem("wl2_type_colors", JSON.stringify(typeColors));
-  localStorage.setItem("wl2_type_gcal_ids", JSON.stringify(typeGCalIds));
-  localStorage.setItem("wl2_custom_types", JSON.stringify(customTypes));
+  localStorage.setItem("wl2dev_type_colors", JSON.stringify(typeColors));
+  localStorage.setItem("wl2dev_type_gcal_ids", JSON.stringify(typeGCalIds));
+  localStorage.setItem("wl2dev_custom_types", JSON.stringify(customTypes));
   localStorage.setItem(
-    "wl2_custom_type_order",
+    "wl2dev_custom_type_order",
     JSON.stringify(customTypeOrder),
   );
-  localStorage.setItem("wl2_type_order", JSON.stringify(typeOrder));
+  localStorage.setItem("wl2dev_type_order", JSON.stringify(typeOrder));
   // Only stamp settings_updated when the SYNCED part (types, order, colours,
   // GCal ids) actually changed. Themes stay per-device, so a theme-only save
   // must not advance the stamp — otherwise this device's possibly-stale type
@@ -10670,21 +10713,21 @@ function saveSettings() {
       })
     : null;
   if (before === null || before !== typeFingerprint()) {
-    localStorage.setItem("wl2_settings_updated", new Date().toISOString());
+    localStorage.setItem("wl2dev_settings_updated", new Date().toISOString());
     syncDirty = true;
     scheduleSync();
   }
 
   // Commit the previewed theme (deferred until Save)
   if (pendingCustomEdited) {
-    localStorage.setItem("wl2_current_theme", "custom");
+    localStorage.setItem("wl2dev_current_theme", "custom");
     localStorage.setItem(
-      "wl2_custom_tokens",
+      "wl2dev_custom_tokens",
       JSON.stringify(readCurrentTokens()),
     );
   } else if (pendingTheme !== null && pendingTheme !== "custom") {
-    localStorage.setItem("wl2_current_theme", pendingTheme);
-    localStorage.removeItem("wl2_custom_tokens");
+    localStorage.setItem("wl2dev_current_theme", pendingTheme);
+    localStorage.removeItem("wl2dev_custom_tokens");
   }
   pendingTheme = null;
   pendingCustomEdited = false;
@@ -10700,45 +10743,169 @@ function saveSettings() {
 // ── Changelog ──────────────────────────────────────────────────────────────
 const CHANGELOG = [
   {
-    version: "v3.0",
-    date: "December 6, 2026",
+    version: "v8",
+    date: "December 5, 2026",
     latest: true,
     items: [
-      "New layout: Calendar and List now share one side column (totals, summary, filters, search, Select, Sort, View Archive), and New entry opens from the menu button in both views",
-      "New summary for the month or year you are looking at, with ‹ › arrows to change period",
-      "Drag an entry to another day in the Month calendar to move it, with Undo",
-      "Select works in Calendar view: tick entries on any days, then Move, Archive or Delete them together, or drag one ticked entry to a day to move them all",
-      "Google Calendar now stays connected: sign in once and it renews itself instead of expiring every hour. Disconnect fully removes Work Log's access. A \"1-hour sign-in\" is kept as a fallback",
-      "Calendar entries show an outline when the mouse is over them, so you can see exactly which one you will open, tick or drag (red for overdue)",
+      "Fix: overdue entries with a time, and overdue tasks, now show a red outline when the mouse is over them",
     ],
   },
   {
-    version: "v2.1.1",
+    version: "v7",
+    date: "December 5, 2026",
+    latest: false,
+    items: [
+      "Fix: an overdue entry in the calendar no longer loses its red outline when the mouse is over it",
+    ],
+  },
+  {
+    version: "v6",
+    date: "December 5, 2026",
+    latest: false,
+    items: [
+      "Calendar entries show an outline when the mouse is over them, so you can see exactly which entry you are about to open, tick or drag",
+    ],
+  },
+  {
+    version: "v5",
+    date: "December 5, 2026",
+    latest: false,
+    items: [
+      "List view now uses the same layout as Calendar view: the side column (totals, summary, filters, search, Select, Sort, View Archive) stays put and the New entry form opens from the menu button in both, so switching views only swaps the calendar and the list",
+      "The summary has ‹ › arrows to change month or year from either view",
+      "Select works in Calendar view: click entries to tick them (any days, including inside \"+N more\"), then Move, Archive or Delete them together, or drag one ticked entry onto a day to move them all there, with Undo",
+      "Sort sits in the side column and applies to List view; it is greyed out in Calendar view",
+    ],
+  },
+  {
+    version: "v4",
+    date: "December 5, 2026",
+    latest: false,
+    items: [
+      "Google Calendar stays connected: sign in once and the connection renews itself in the background, instead of expiring every hour. You only sign in again if you disconnect, change your Google password, or don't use the app for 6 months",
+      "Disconnect now fully removes Work Log's access from your Google account",
+      "The old sign-in is still there as \"1-hour sign-in\" in case the new one fails",
+    ],
+  },
+  {
+    version: "v3",
+    date: "December 5, 2026",
+    latest: false,
+    items: [
+      "Drag an entry to another day in the Month calendar to move it (computer only for now). Multi-day entries keep their length; entries hidden under \"+N more\" can be dragged from the day pop-up. An Undo button appears after every move, and the change is sent to Google Calendar/Tasks",
+    ],
+  },
+  {
+    version: "v2",
+    date: "December 5, 2026",
+    latest: false,
+    items: [
+      "Calendar view has its own side column: totals, a Month/Year summary per type (how many scheduled and how many done; done means a ticked task or an archived entry), type filters, search and View Archive",
+      "In Calendar view the New entry form and Export & Import open from the menu button at the top left; List view is unchanged",
+      "On phones, the menu button in Calendar view opens the side column; the + button still opens the New entry form",
+    ],
+  },
+  {
+    version: "v1",
+    date: "October 8, 2026",
+    latest: false,
+    items: [
+      "Dev builds now use plain whole-number versions (v1, v2, v3, …), separate from production's own numbering. Earlier entries below are labelled \"old\" and used the previous scheme",
+      "Year view shows archived entries as faded rings in their type colour (days that also have active entries keep the solid dot); hover a day to see how many are archived. An Archived button next to Month/Year turns the rings on or off",
+    ],
+  },
+  {
+    version: "old v1.9.6",
     date: "September 30, 2026",
+    latest: false,
+    items: [
+      "Fixed: when the reconnect check found an event deleted in Google Calendar, a later cross-device sync could bring the dead event id back — the cleared id now sticks",
+    ],
+  },
+  {
+    version: "old v1.9.5",
+    date: "September 24, 2026",
     latest: false,
     items: [
       "Fixed: entries could appear twice on Google Calendar — reconnecting (or a sign-in delivered twice) could run two syncs at once, and a lost reply from Google could trigger a second create. Each entry is now pushed one at a time, tagged, and looked up before creating",
       "Fixed: an entry whose Google event was deleted in Google Calendar never came back, even after editing — reconnecting now checks each upcoming entry's event and recreates any that are gone",
-      "Sync no longer silently skips an update when Google is disconnected — the entry is marked \"not in Google Calendar yet\" (count shown next to the sync status) and retried on the next reconnect",
+      'Sync no longer silently skips an update when Google is disconnected — the entry is marked "not in Google Calendar yet" (count shown next to the sync status) and retried on the next reconnect',
     ],
   },
   {
-    version: "v2.1.0",
+    version: "old v1.9.4",
     date: "September 23, 2026",
     latest: false,
     items: [
-      "Calendar: checking a task's checkbox now automatically archives it; unchecking a task in the archive restores it to active",
-      "Fixed: restoring a completed task from the archive left it stuck marked done, and unchecking it afterward created a duplicate — restoring a task now clears its done state properly",
-      "Fixed: on mobile, multi-day calendar entries (e.g. an event spanning two days) could appear shifted under the wrong date column until you scrolled the calendar sideways — the entry bar now scrolls in lockstep with the day columns",
-      'Fixed: a day could show "+N more" with none of its own entries visible, even with just 2-3 entries — caused by a multi-day event elsewhere in the same week eating into every day\'s space; unrelated days now keep their full room',
-      "List view: hold down an entry to select it (mobile) alongside the existing Select button (desktop); selected entries can now be moved to a new date, in addition to archive/delete",
-      "Fixed: the calendar edit modal closed if you clicked outside it, easy to trigger by accident mid-edit — it now only closes via Cancel, Save, or Escape",
-      "Fixed: switching an entry from all-day to a specific time could leave a duplicate leftover event on Google Calendar instead of updating it in place",
-      "Fixed: all-day entries synced to Google Calendar were created with no duration, so they never appeared in the iOS Calendar widget (they did show inside the Google Calendar app) — single-day all-day entries now cover a full day",
+      "Fixed: all-day entries synced to Google Calendar were created with no duration, so they never appeared in the iOS Calendar widget (they showed in the Google Calendar app itself) — single-day all-day entries now cover a full day",
     ],
   },
   {
-    version: "v2.0.1",
+    version: "old v1.9.3",
+    date: "August 27, 2026",
+    latest: false,
+    items: [
+      "Under the hood: the app source is now split into three files (HTML, CSS, JavaScript) and assembled into this single page by a build step — no visible change",
+    ],
+  },
+  {
+    version: "old v1.9.2",
+    date: "August 27, 2026",
+    latest: false,
+    items: [
+      "Fixed: switching an entry from all-day to a specific time could leave a duplicate leftover event on Google Calendar instead of updating it in place",
+    ],
+  },
+  {
+    version: "old v1.9.1",
+    date: "August 27, 2026",
+    latest: false,
+    items: [
+      "Fixed: the calendar edit modal closed if you clicked outside it, easy to trigger by accident mid-edit — it now only closes via Cancel, Save, or Escape",
+    ],
+  },
+  {
+    version: "old v1.9.0",
+    date: "August 27, 2026",
+    latest: false,
+    items: [
+      "List view: hold down an entry to select it (mobile) alongside the existing Select button (desktop); selected entries can now be moved to a new date, in addition to archive/delete",
+    ],
+  },
+  {
+    version: "old v1.8.24",
+    date: "August 25, 2026",
+    latest: false,
+    items: [
+      'Fixed: a day could show "+N more" with none of its own entries visible, even with just 2-3 entries — caused by a multi-day event elsewhere in the same week eating into every day\'s space; unrelated days now keep their full room',
+    ],
+  },
+  {
+    version: "old v1.8.23",
+    date: "August 25, 2026",
+    latest: false,
+    items: [
+      "Fixed: on mobile, multi-day calendar entries (e.g. an event spanning two days) could appear shifted under the wrong date column until you scrolled the calendar sideways — the entry bar now scrolls in lockstep with the day columns",
+    ],
+  },
+  {
+    version: "old v1.8.22",
+    date: "August 21, 2026",
+    latest: false,
+    items: [
+      "Fixed: restoring a completed task from the archive left it stuck marked done, and unchecking it afterward created a duplicate — restoring a task now clears its done state properly",
+    ],
+  },
+  {
+    version: "old v1.8.21",
+    date: "August 21, 2026",
+    latest: false,
+    items: [
+      "Calendar: checking a task's checkbox now automatically archives it; unchecking a task in the archive restores it to active",
+    ],
+  },
+  {
+    version: "old v1.8.20",
     date: "August 21, 2026",
     latest: false,
     items: [
@@ -10746,22 +10913,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v2.0.0",
-    date: "August 18, 2026",
-    latest: false,
-    items: [
-      "Work Log 2.0 — a fresh start. Everything from the v1.8 beta line is now in production:",
-      "Calendar view (month / year) alongside the list, with quick add, day and entry popups, multi-day bars",
-      "Cross-device sync via Google Drive, plus Google Calendar / Tasks push with duplicate protection",
-      "New date fields: locked dd / mm / yyyy blocks — click a block, type to overwrite, Backspace clears the block",
-      "Repeat entries, Trash with confirmation and Undo, bulk select / archive / delete",
-      "Themes (Default, Dark, Dusty Pink, Twilight Sky, Neon Twilight, Woodland) + custom theme editor",
-      "Phone layout: floating + button, full-screen entry form, toasts at top that never block taps",
-      "Accessibility pass: keyboard-reachable calendar chips, labelled date blocks, focus rings, reduced-motion support",
-    ],
-  },
-  {
-    version: "v1.8.19",
+    version: "old v1.8.19",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -10770,7 +10922,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.18",
+    version: "old v1.8.18",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -10779,7 +10931,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.17",
+    version: "old v1.8.17",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -10787,7 +10939,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.16",
+    version: "old v1.8.16",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -10795,7 +10947,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.15",
+    version: "old v1.8.15",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -10803,7 +10955,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.14",
+    version: "old v1.8.14",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -10812,7 +10964,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.13",
+    version: "old v1.8.13",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -10820,7 +10972,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.12",
+    version: "old v1.8.12",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -10828,7 +10980,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.11",
+    version: "old v1.8.11",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -10840,7 +10992,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.10",
+    version: "old v1.8.10",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -10848,7 +11000,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.9",
+    version: "old v1.8.9",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -10858,7 +11010,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.8",
+    version: "old v1.8.8",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -10868,7 +11020,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.7",
+    version: "old v1.8.7",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -10876,7 +11028,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.6",
+    version: "old v1.8.6",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -10887,7 +11039,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.5",
+    version: "old v1.8.5",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -10898,7 +11050,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.4",
+    version: "old v1.8.4",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -10907,7 +11059,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.3",
+    version: "old v1.8.3",
     date: "August 18, 2026",
     latest: false,
     items: [
@@ -10915,7 +11067,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.2",
+    version: "old v1.8.2",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -10923,7 +11075,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.1",
+    version: "old v1.8.1",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -10932,7 +11084,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.8.0",
+    version: "old v1.8.0",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -10941,7 +11093,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.9",
+    version: "old v1.7.9",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -10949,7 +11101,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.8",
+    version: "old v1.7.8",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -10957,7 +11109,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.7",
+    version: "old v1.7.7",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -10965,7 +11117,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.6",
+    version: "old v1.7.6",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -10973,7 +11125,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.5",
+    version: "old v1.7.5",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -10982,7 +11134,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.4",
+    version: "old v1.7.4",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -10991,7 +11143,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.3",
+    version: "old v1.7.3",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -10999,7 +11151,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.2",
+    version: "old v1.7.2",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -11009,7 +11161,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.1",
+    version: "old v1.7.1",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -11020,7 +11172,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.7.0",
+    version: "old v1.7.0",
     date: "August 17, 2026",
     latest: false,
     items: [
@@ -11030,7 +11182,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.31",
+    version: "old v1.6.31",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -11038,7 +11190,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.30",
+    version: "old v1.6.30",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -11046,7 +11198,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.29",
+    version: "old v1.6.29",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -11054,7 +11206,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.28",
+    version: "old v1.6.28",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -11063,7 +11215,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.27",
+    version: "old v1.6.27",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -11073,7 +11225,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.26",
+    version: "old v1.6.26",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -11081,7 +11233,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.25",
+    version: "old v1.6.25",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -11091,7 +11243,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.24",
+    version: "old v1.6.24",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -11099,7 +11251,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.23",
+    version: "old v1.6.23",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -11107,7 +11259,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.22",
+    version: "old v1.6.22",
     date: "August 13, 2026",
     latest: false,
     items: [
@@ -11119,7 +11271,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.21",
+    version: "old v1.6.21",
     date: "August 11, 2026",
     latest: false,
     items: [
@@ -11127,7 +11279,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.20",
+    version: "old v1.6.20",
     date: "August 11, 2026",
     latest: false,
     items: [
@@ -11136,7 +11288,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.19",
+    version: "old v1.6.19",
     date: "August 11, 2026",
     latest: false,
     items: [
@@ -11145,7 +11297,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.18",
+    version: "old v1.6.18",
     date: "August 10, 2026",
     latest: false,
     items: [
@@ -11158,7 +11310,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.17",
+    version: "old v1.6.17",
     date: "August 10, 2026",
     latest: false,
     items: [
@@ -11167,7 +11319,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.16",
+    version: "old v1.6.16",
     date: "August 10, 2026",
     latest: false,
     items: [
@@ -11175,7 +11327,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.15",
+    version: "old v1.6.15",
     date: "August 10, 2026",
     latest: false,
     items: [
@@ -11183,7 +11335,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.14",
+    version: "old v1.6.14",
     date: "August 10, 2026",
     latest: false,
     items: [
@@ -11192,7 +11344,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.13",
+    version: "old v1.6.13",
     date: "August 4, 2026",
     latest: false,
     items: [
@@ -11200,7 +11352,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.12",
+    version: "old v1.6.12",
     date: "July 31, 2026",
     latest: false,
     items: [
@@ -11208,7 +11360,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.11",
+    version: "old v1.6.11",
     date: "July 31, 2026",
     latest: false,
     items: [
@@ -11216,7 +11368,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.10",
+    version: "old v1.6.10",
     date: "July 31, 2026",
     latest: false,
     items: [
@@ -11224,7 +11376,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.9",
+    version: "old v1.6.9",
     date: "July 31, 2026",
     latest: false,
     items: [
@@ -11232,7 +11384,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.8",
+    version: "old v1.6.8",
     date: "July 27, 2026",
     latest: false,
     items: [
@@ -11240,7 +11392,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.7",
+    version: "old v1.6.7",
     date: "July 27, 2026",
     latest: false,
     items: [
@@ -11248,7 +11400,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.6",
+    version: "old v1.6.6",
     date: "July 15, 2026",
     latest: false,
     items: [
@@ -11256,7 +11408,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.5",
+    version: "old v1.6.5",
     date: "July 15, 2026",
     latest: false,
     items: [
@@ -11264,7 +11416,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.4",
+    version: "old v1.6.4",
     date: "July 15, 2026",
     latest: false,
     items: [
@@ -11272,7 +11424,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.3",
+    version: "old v1.6.3",
     date: "July 14, 2026",
     latest: false,
     items: [
@@ -11280,7 +11432,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.2",
+    version: "old v1.6.2",
     date: "July 14, 2026",
     latest: false,
     items: [
@@ -11289,7 +11441,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.1",
+    version: "old v1.6.1",
     date: "July 13, 2026",
     latest: false,
     items: [
@@ -11297,7 +11449,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.6.0",
+    version: "old v1.6.0",
     date: "July 13, 2026",
     latest: false,
     items: [
@@ -11308,7 +11460,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.5.2",
+    version: "old v1.5.2",
     date: "July 2026",
     latest: false,
     items: [
@@ -11318,7 +11470,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.5.1",
+    version: "old v1.5.1",
     date: "July 2026",
     latest: false,
     items: [
@@ -11326,7 +11478,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.5.0",
+    version: "old v1.5.0",
     date: "July 2026",
     latest: false,
     items: [
@@ -11335,7 +11487,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.9",
+    version: "old v1.4.9",
     date: "July 2026",
     latest: false,
     items: [
@@ -11343,7 +11495,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.8",
+    version: "old v1.4.8",
     date: "July 2026",
     latest: false,
     items: [
@@ -11351,7 +11503,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.7",
+    version: "old v1.4.7",
     date: "July 2026",
     latest: false,
     items: [
@@ -11359,7 +11511,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.6",
+    version: "old v1.4.6",
     date: "July 2026",
     latest: false,
     items: [
@@ -11367,7 +11519,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.5",
+    version: "old v1.4.5",
     date: "July 2026",
     latest: false,
     items: [
@@ -11375,7 +11527,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.4",
+    version: "old v1.4.4",
     date: "July 2026",
     latest: false,
     items: [
@@ -11383,7 +11535,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.3",
+    version: "old v1.4.3",
     date: "July 2026",
     latest: false,
     items: [
@@ -11391,7 +11543,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.2",
+    version: "old v1.4.2",
     date: "July 2026",
     latest: false,
     items: [
@@ -11400,7 +11552,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.1",
+    version: "old v1.4.1",
     date: "July 2026",
     latest: false,
     items: [
@@ -11408,7 +11560,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.4.0",
+    version: "old v1.4.0",
     date: "July 2026",
     latest: false,
     items: [
@@ -11417,7 +11569,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.3.1",
+    version: "old v1.3.1",
     date: "July 2026",
     latest: false,
     items: [
@@ -11425,7 +11577,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.3.0",
+    version: "old v1.3.0",
     date: "July 2026",
     latest: false,
     items: [
@@ -11435,7 +11587,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.9",
+    version: "old v1.2.9",
     date: "July 2026",
     latest: false,
     items: [
@@ -11445,7 +11597,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.8",
+    version: "old v1.2.8",
     date: "July 2026",
     latest: false,
     items: [
@@ -11453,7 +11605,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.7",
+    version: "old v1.2.7",
     date: "July 2026",
     latest: false,
     items: [
@@ -11461,7 +11613,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.6",
+    version: "old v1.2.6",
     date: "July 2026",
     latest: false,
     items: [
@@ -11469,7 +11621,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.5",
+    version: "old v1.2.5",
     date: "July 2026",
     latest: false,
     items: [
@@ -11477,7 +11629,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.4",
+    version: "old v1.2.4",
     date: "July 2026",
     latest: false,
     items: [
@@ -11486,7 +11638,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.3",
+    version: "old v1.2.3",
     date: "July 2026",
     latest: false,
     items: [
@@ -11499,7 +11651,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.2",
+    version: "old v1.2.2",
     date: "July 2026",
     latest: false,
     items: [
@@ -11507,7 +11659,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.1",
+    version: "old v1.2.1",
     date: "July 2026",
     latest: false,
     items: [
@@ -11516,7 +11668,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.2.0",
+    version: "old v1.2.0",
     date: "July 2026",
     latest: false,
     items: [
@@ -11533,7 +11685,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.1.9",
+    version: "old v1.1.9",
     date: "July 2026",
     latest: false,
     items: [
@@ -11542,7 +11694,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.1.8",
+    version: "old v1.1.8",
     date: "July 2026",
     latest: false,
     items: [
@@ -11550,7 +11702,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.1.7",
+    version: "old v1.1.7",
     date: "July 2026",
     latest: false,
     items: [
@@ -11558,7 +11710,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.1.6",
+    version: "old v1.1.6",
     date: "July 2026",
     latest: false,
     items: [
@@ -11566,7 +11718,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.1.5",
+    version: "old v1.1.5",
     date: "June 2026",
     latest: false,
     items: [
@@ -11576,7 +11728,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.1.0",
+    version: "old v1.1.0",
     date: "June 2026",
     latest: false,
     items: [
@@ -11589,7 +11741,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "v1.0.0",
+    version: "old v1.0.0",
     date: "June 2025",
     latest: false,
     items: [
@@ -12236,7 +12388,7 @@ const THEME_TOKENS = [
 ];
 
 let savedThemes = JSON.parse(
-  localStorage.getItem("wl2_saved_themes") || "[]",
+  localStorage.getItem("wl2dev_saved_themes") || "[]",
 );
 
 function normalizeHex(v) {
@@ -12394,7 +12546,7 @@ function saveCustomTheme() {
   const tokens = readCurrentTokens();
   const id = "t" + Date.now();
   savedThemes.push({ id, name, tokens });
-  localStorage.setItem("wl2_saved_themes", JSON.stringify(savedThemes));
+  localStorage.setItem("wl2dev_saved_themes", JSON.stringify(savedThemes));
   nameInput.value = "";
   applySavedTheme(id);
   toast('Theme "' + name + '" saved');
@@ -12416,7 +12568,7 @@ function applySavedTheme(id) {
 
 function deleteSavedTheme(id) {
   savedThemes = savedThemes.filter((t) => t.id !== id);
-  localStorage.setItem("wl2_saved_themes", JSON.stringify(savedThemes));
+  localStorage.setItem("wl2dev_saved_themes", JSON.stringify(savedThemes));
   if (activeThemeName() === "saved:" + id) {
     switchTheme("default");
   }
@@ -12428,7 +12580,7 @@ function renameSavedTheme(id, value) {
   const th = savedThemes.find((t) => t.id === id);
   if (!th) return;
   th.name = (value || "").trim() || th.name;
-  localStorage.setItem("wl2_saved_themes", JSON.stringify(savedThemes));
+  localStorage.setItem("wl2dev_saved_themes", JSON.stringify(savedThemes));
 }
 
 function renderSavedThemes() {
@@ -12463,11 +12615,11 @@ function renderSavedThemes() {
 
 // Apply the stored theme on page load (no UI side-effects — settings isn't built yet).
 function loadTheme() {
-  const cur = localStorage.getItem("wl2_current_theme") || "default";
+  const cur = localStorage.getItem("wl2dev_current_theme") || "default";
   clearThemeOverrides();
   if (cur === "custom") {
     const tokens = JSON.parse(
-      localStorage.getItem("wl2_custom_tokens") || "{}",
+      localStorage.getItem("wl2dev_custom_tokens") || "{}",
     );
     document.documentElement.className = "theme-custom";
     applyTokenSet(tokens);
