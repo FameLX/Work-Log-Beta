@@ -1,4 +1,4 @@
-<!-- Work Log v2.1.1 --><!doctype html>
+<!-- Work Log v3.0 --><!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -1534,6 +1534,21 @@
         box-shadow: 0 0 0 2px var(--accent);
         font-weight: 600;
       }
+      /* Archived-only day: faded outlined ring in the type colour */
+      .cal-mini-day.arch {
+        box-shadow: inset 0 0 0 2px var(--ring);
+        opacity: 0.6;
+      }
+      .cal-mini-day.arch.today {
+        box-shadow:
+          inset 0 0 0 2px var(--ring),
+          0 0 0 2px var(--accent);
+      }
+      .cal-arch-toggle.active {
+        background: var(--accent);
+        color: var(--accent-text);
+        border-color: var(--accent);
+      }
 
       /* Sort bar */
       .sort-select {
@@ -1569,10 +1584,11 @@
       }
       /* Calendar view: list-only toolbar controls keep their footprint (both
    breakpoints) so nothing above, beside or below them moves on switch */
-      body.cal-tools #select-mode-btn,
+      /* dev v5: Select works in both views; Sort only orders the list, so
+   in Calendar view it stays in place but greyed out. */
       body.cal-tools #sort-select,
       body.cal-tools #sort-dir-btn {
-        visibility: hidden;
+        opacity: 0.45;
         pointer-events: none;
       }
       /* Their hover rules use `transition:all`, which also animates visibility —
@@ -2986,6 +3002,284 @@
      cal-fit's base height:100vh + auto/1fr rows work correctly again —
      topbar and main are the only flow children at this breakpoint. */
       }
+
+      /* ── Calendar side column + drawers (dev v2) ───────────────────── */
+      .icon-btn.nav-burger {
+        display: none;
+        margin-right: 8px;
+        color: var(--text2);
+        flex-shrink: 0;
+      }
+      body.cal-side-on .icon-btn.nav-burger {
+        display: flex;
+      }
+      .cal-side {
+        display: none;
+        flex-direction: column;
+        gap: 22px;
+        background: var(--surface);
+        border-right: 1px solid var(--border);
+        padding: 22px 20px;
+        overflow-y: auto;
+        min-height: 0;
+      }
+      body.cal-side-on .cal-side {
+        display: flex;
+      }
+      body.cal-side-on .toolbar {
+        display: none;
+      }
+      .cal-side .stat-strip {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px 8px;
+        margin: 0;
+        font-size: 12px;
+        white-space: normal;
+      }
+      .cal-side .stat-strip span {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .cal-side .stat-strip span b {
+        font-size: 20px;
+        margin: 0;
+      }
+      .cal-side .filter-bar {
+        flex: none;
+      }
+      .cs-search {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        margin-top: 10px;
+      }
+      .cal-side .search-input {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      .cal-side #view-toggle-btn {
+        width: 100%;
+        justify-content: center;
+      }
+      .cs-sum-total {
+        font-size: 13px;
+        color: var(--text2);
+        margin-bottom: 12px;
+      }
+      .cs-sum-total b {
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--text);
+      }
+      .cs-sum-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .cs-sum-row {
+        display: grid;
+        grid-template-columns: 8px 1fr auto;
+        align-items: center;
+        column-gap: 8px;
+        row-gap: 5px;
+        font-size: 13px;
+      }
+      .cs-sum-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+      .cs-sum-name {
+        color: var(--text);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .cs-sum-num {
+        color: var(--text3);
+        font-variant-numeric: tabular-nums;
+      }
+      .cs-sum-bar {
+        grid-column: 2 / -1;
+        height: 4px;
+        border-radius: 99px;
+        background: var(--surface2);
+        overflow: hidden;
+      }
+      .cs-sum-bar i {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+      }
+      .cs-sum-empty {
+        font-size: 12px;
+        color: var(--text3);
+      }
+      .drawer-scrim {
+        display: none;
+        position: fixed;
+        inset: 56px 0 0 0;
+        background: rgba(0, 0, 0, 0.25);
+        z-index: 89;
+      }
+      body.drawer-open .drawer-scrim {
+        display: block;
+      }
+      @media (min-width: 701px) {
+        body.cal-side-on .cal-side {
+          grid-column: 1;
+          grid-row: 2;
+        }
+        body.cal-side-on .main {
+          grid-column: 2;
+          grid-row: 2;
+        }
+        body.cal-side-on .sidebar {
+          position: fixed;
+          top: 56px;
+          left: 0;
+          bottom: 0;
+          width: 340px;
+          z-index: 90;
+          transform: translateX(-100%);
+          visibility: hidden;
+          transition:
+            transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+            visibility 0.25s;
+        }
+        body.cal-side-on .sidebar.mobile-open {
+          transform: none;
+          visibility: visible;
+          box-shadow: 8px 0 24px rgba(0, 0, 0, 0.18);
+        }
+        body.cal-side-on .icon-btn.sidebar-mobile-close {
+          display: flex;
+          position: absolute;
+          top: 14px;
+          right: 14px;
+        }
+      }
+      @media (max-width: 700px) {
+        .cal-side {
+          position: fixed;
+          top: 56px;
+          left: 0;
+          bottom: 0;
+          width: min(320px, 88vw);
+          z-index: 90;
+          transform: translateX(-100%);
+          visibility: hidden;
+          transition:
+            transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+            visibility 0.25s;
+        }
+        .cal-side.open {
+          transform: none;
+          visibility: visible;
+          box-shadow: 8px 0 24px rgba(0, 0, 0, 0.18);
+        }
+      }
+
+      #archive-count:empty {
+        display: none;
+      }
+
+      /* ── Calendar drag to move (dev v3) ─────────────────────────────── */
+      .cal-chip[draggable="true"],
+      .cal-bar[draggable="true"],
+      .cal-day-item[draggable="true"] {
+        cursor: grab;
+      }
+      body.cal-dragging .cal-chip,
+      body.cal-dragging .cal-bar {
+        opacity: 0.85;
+      }
+      .cal-day.drop-target {
+        background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+        box-shadow: inset 0 0 0 2px var(--accent);
+      }
+
+      /* ── One layout for both views + calendar select (dev v5) ──────── */
+      .cs-sum-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .cs-sum-nav {
+        display: inline-flex;
+        gap: 2px;
+      }
+      .cs-sum-nav button {
+        width: 22px;
+        height: 22px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--surface);
+        color: var(--text2);
+        font-size: 14px;
+        line-height: 1;
+        cursor: pointer;
+        padding: 0;
+      }
+      .cs-sum-nav button:hover {
+        color: var(--text);
+        border-color: var(--border2);
+      }
+      .cs-arrange {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .cs-arrange .sort-select {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      body.selecting .cal-chip,
+      body.selecting .cal-bar,
+      body.selecting .cal-day-item {
+        cursor: pointer;
+      }
+      .cal-chip.sel,
+      .cal-bar.sel,
+      .cal-day-item.sel {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+      .cal-chip.sel::before,
+      .cal-bar.sel::before,
+      .cal-day-item.sel::before {
+        content: "\2713";
+        font-weight: 700;
+        margin-right: 4px;
+      }
+
+      /* ── Hover ring on calendar entries (dev v6) ──────────────────────
+         Shows the exact clickable area and which entry the pointer is on.
+         Mouse/trackpad only (no sticky hover on touch); thinner and in the
+         text colour so it never reads as the 2px accent "selected" ring. */
+      @media (hover: hover) {
+        /* Overdue chips keep their red ring; it already marks the area. */
+        body:not(.cal-dragging) .cal-chip:not(.overdue):hover,
+        body:not(.cal-dragging) .cal-bar:hover,
+        body:not(.cal-dragging) .cal-day-item:hover {
+          outline: 1.5px solid var(--text2);
+          outline-offset: 1px;
+        }
+        /* Overdue timed entries and tasks show red text, not a ring;
+           on hover they get a red ring so they still show their area. */
+        body:not(.cal-dragging) .cal-chip.plain.overdue:not(.sel):hover {
+          outline: 1.5px solid var(--danger);
+          outline-offset: 1px;
+        }
+        body:not(.cal-dragging) .cal-chip.sel:hover,
+        body:not(.cal-dragging) .cal-bar.sel:hover,
+        body:not(.cal-dragging) .cal-day-item.sel:hover {
+          outline: 2px solid var(--accent);
+          outline-offset: 2px;
+        }
+      }
     </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
   </head>
@@ -2993,6 +3287,19 @@
     <div class="app" id="app">
       <!-- TOPBAR -->
       <header class="topbar">
+        <button
+          class="icon-btn nav-burger"
+          id="nav-burger"
+          onclick="toggleCalDrawer()"
+          title="Menu"
+          aria-label="Open menu"
+        >
+          <svg class="icon" viewBox="0 0 24 24">
+            <line x1="4" y1="7" x2="20" y2="7" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="17" x2="20" y2="17" />
+          </svg>
+        </button>
         <div
           class="topbar-logo"
           id="topbar-logo-egg"
@@ -3015,7 +3322,7 @@
             onclick="openChangelog()"
             style="cursor: pointer; text-decoration: none; user-select: none"
             title="View changelog"
-            >/ v2.1.1</span
+            >/ v3.0</span
           >
         </div>
         <div class="topbar-spacer"></div>
@@ -3528,6 +3835,36 @@
         </details>
       </aside>
 
+      <!-- SIDE COLUMN (both views since dev v5): stats, summary, filters,
+           search, Select/Sort and View Archive are MOVED here from the main
+           header/toolbar by placeCalSide() (same elements, same handlers). -->
+      <aside class="cal-side" id="cal-side" aria-label="Overview">
+        <div>
+          <div class="section-label">Overview</div>
+          <div id="cs-stats"></div>
+        </div>
+        <div>
+          <div class="section-label cs-sum-head">
+            <span id="cs-sum-label">Summary</span>
+            <span class="cs-sum-nav">
+              <button type="button" onclick="calNav(-1)" title="Previous" aria-label="Previous period">&#8249;</button>
+              <button type="button" onclick="calNav(1)" title="Next" aria-label="Next period">&#8250;</button>
+            </span>
+          </div>
+          <div id="cal-summary"></div>
+        </div>
+        <div>
+          <div class="section-label">Filter</div>
+          <div id="cs-filters"></div>
+          <div class="cs-search" id="cs-search"></div>
+        </div>
+        <div>
+          <div class="section-label">Select &amp; sort</div>
+          <div class="cs-arrange" id="cs-arrange"></div>
+        </div>
+        <div id="cs-archive"></div>
+      </aside>
+
       <!-- MAIN: Entries -->
       <main class="main">
         <div class="main-header">
@@ -3604,7 +3941,7 @@
             id="select-mode-btn"
             onclick="toggleSelectMode()"
             style="gap: 5px; height: 28px; padding: 0 10px; flex-shrink: 0"
-            title="Select entries for bulk archive/delete"
+            title="Select entries to move, archive or delete together"
           >
             <svg class="icon sm" viewBox="0 0 24 24">
               <rect x="3" y="5" width="4" height="4" rx="1" />
@@ -3663,6 +4000,7 @@
 
     <!-- Mobile-only floating add button: on narrow screens the sidebar form is
      hidden until summoned, this opens it as a full-screen overlay -->
+    <div class="drawer-scrim" id="drawer-scrim" onclick="closeDrawers()"></div>
     <button
       class="fab-add"
       id="fab-add"
@@ -4546,19 +4884,6 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script>
-// Retro-fix: the original migration list omitted wl2_custom_tokens, so users
-// who already migrated kept a custom theme name with an empty palette. This
-// runs outside the migrated guard and is idempotent.
-if (
-  localStorage.getItem("wl2_custom_tokens") === null &&
-  localStorage.getItem("wl2_custom_tokens") !== null
-) {
-  localStorage.setItem(
-    "wl2_custom_tokens",
-    localStorage.getItem("wl2_custom_tokens"),
-  );
-}
-
 // ── State ──────────────────────────────────────────────────────────────────
 let entries = JSON.parse(localStorage.getItem("wl2_entries") || "[]");
 let archived = JSON.parse(localStorage.getItem("wl2_archived") || "[]");
@@ -4588,6 +4913,7 @@ trash.forEach((e) => {
 let viewMode = "active"; // 'active' or 'archive'
 let viewLayout = "calendar"; // always start on calendar — list is a per-session choice, never persisted
 let calView = localStorage.getItem("wl2_cal_view") || "month"; // 'month' or 'year'
+let calYearArchived = localStorage.getItem("wl2_cal_year_arch") !== "0"; // archived rings in Year view (default on)
 let calYear = new Date().getFullYear();
 let calMonth = new Date().getMonth(); // 0-11, displayed calendar month
 let calEntryId = null; // entry shown in the calendar popover
@@ -4653,10 +4979,29 @@ function allTypes() {
 // deployed code, which always sends this exact string. If this ever diverges
 // from production's copy, "Connect Google Calendar" silently breaks here.
 const GCAL_OAUTH_MESSAGE_TYPE = "wl2_gcal_token";
+const GCAL_OAUTH_CODE_TYPE = "wl2_gcal_code";
 
 // If this page load is the OAuth popup (URL has #access_token=...), grab the
 // token, hand it back to the window that opened us, then close.
 (function captureOAuthRedirect() {
+  // Long-lived sign-in: Google sends ?code=…&state=wl… back to this page.
+  const q = new URLSearchParams(location.search);
+  if ((q.get("state") || "").startsWith("wl") && window.opener) {
+    try {
+      window.opener.postMessage(
+        {
+          type: GCAL_OAUTH_CODE_TYPE,
+          code: q.get("code"),
+          state: q.get("state"),
+          error: q.get("error"),
+        },
+        location.origin,
+      );
+    } catch (e) {}
+    history.replaceState(null, "", location.pathname);
+    window.close();
+    return;
+  }
   if (location.hash && location.hash.indexOf("access_token=") !== -1) {
     const params = new URLSearchParams(location.hash.slice(1));
     const token = params.get("access_token");
@@ -4678,9 +5023,130 @@ const GCAL_OAUTH_MESSAGE_TYPE = "wl2_gcal_token";
 window.addEventListener("message", function (ev) {
   if (ev.origin !== location.origin) return;
   if (ev.data && ev.data.type === GCAL_OAUTH_MESSAGE_TYPE && ev.data.token) {
+    // 1-hour sign-in: no renewable token goes with it.
+    gcalForgetRenewal();
     gcalApplyToken(ev.data.token);
   }
+  if (ev.data && ev.data.type === GCAL_OAUTH_CODE_TYPE) {
+    if (ev.data.error || !ev.data.code) {
+      toast("Google sign-in was cancelled.");
+      return;
+    }
+    gcalExchangeCode(ev.data.code, ev.data.state);
+  }
 });
+
+// ── Long-lived Google sign-in (Cloudflare Worker "worklog-gauth") ─────────
+// Google access tokens always last 1 hour. The Worker holds the client
+// secret and swaps a sign-in code for a renewable token, which it hands back
+// ENCRYPTED (useless without the Worker). Every Google API call goes through
+// the fetch wrapper below: it renews the 1-hour token shortly before it runs
+// out, and once more if Google answers 401. Only when renewal itself fails
+// (revoked, 6 months unused, password change) does the "Reconnect" prompt
+// appear. The renewable token stays on this device; it is never synced.
+const GAUTH_URL = "https://worklog-gauth.phurint2283.workers.dev";
+let gcalRT = localStorage.getItem("wl2_gcal_rt") || "";
+let gcalTokenExp = +localStorage.getItem("wl2_gcal_token_exp") || 0;
+let gcalNativeFetch = window.fetch.bind(window);
+let gcalRenewing = null;
+// The long-lived flow needs a registered https redirect; opened from disk
+// (file://) the app falls back to the 1-hour sign-in.
+function gcalCodeFlowAvailable() {
+  return location.origin === "https://famelx.github.io";
+}
+function gcalRedirectUri() {
+  return location.origin + location.pathname.replace(/index\.html$/, "");
+}
+function gcalSetAccess(token, expiresIn) {
+  gcalToken = token;
+  localStorage.setItem("wl2_gcal_token", token);
+  gcalTokenExp = Date.now() + (Number(expiresIn) || 3600) * 1000;
+  localStorage.setItem("wl2_gcal_token_exp", String(gcalTokenExp));
+  if (gcalExpired) {
+    clearGCalExpired();
+    document.getElementById("gcal-pill")?.classList.add("connected");
+    const t = document.getElementById("gcal-pill-text");
+    if (t) t.textContent = "Calendar connected";
+  }
+}
+function gcalForgetRenewal() {
+  gcalRT = "";
+  gcalTokenExp = 0;
+  localStorage.removeItem("wl2_gcal_rt");
+  localStorage.removeItem("wl2_gcal_token_exp");
+}
+// One renewal at a time; parallel callers share it.
+function gcalRenew() {
+  if (!gcalRT) return Promise.resolve(false);
+  if (gcalRenewing) return gcalRenewing;
+  gcalRenewing = (async () => {
+    try {
+      const r = await gcalNativeFetch(GAUTH_URL + "/refresh", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rt: gcalRT }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.access_token) {
+        gcalSetAccess(d.access_token, d.expires_in);
+        return true;
+      }
+      // 401 = Google no longer accepts the renewable token: sign in again.
+      if (r.status === 401) gcalForgetRenewal();
+      return false;
+    } catch {
+      return false; // offline: not proof of anything, try again next call
+    } finally {
+      gcalRenewing = null;
+    }
+  })();
+  return gcalRenewing;
+}
+window.fetch = async function (input, init) {
+  const url = typeof input === "string" ? input : (input && input.url) || "";
+  if (!gcalRT || !/^https:\/\/[a-z]+\.googleapis\.com\//.test(url))
+    return gcalNativeFetch(input, init);
+  if (!gcalTokenExp || Date.now() > gcalTokenExp - 2 * 60 * 1000)
+    await gcalRenew();
+  const withToken = () => ({
+    ...(init || {}),
+    headers: { ...((init && init.headers) || {}), Authorization: `Bearer ${gcalToken}` },
+  });
+  let res = await gcalNativeFetch(input, withToken());
+  if (res.status === 401 && (await gcalRenew()))
+    res = await gcalNativeFetch(input, withToken());
+  return res;
+};
+async function gcalExchangeCode(code, state) {
+  const want = localStorage.getItem("wl2_gcal_oauth_state");
+  localStorage.removeItem("wl2_gcal_oauth_state");
+  if (!want || state !== want) {
+    toast("That sign-in reply didn't match. Please try again.");
+    return;
+  }
+  toast("Finishing Google sign-in…", 3000);
+  try {
+    const r = await gcalNativeFetch(GAUTH_URL + "/exchange", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, redirect_uri: gcalRedirectUri() }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.access_token)
+      throw new Error(d.detail || d.error || "HTTP " + r.status);
+    if (d.rt) {
+      gcalRT = d.rt;
+      localStorage.setItem("wl2_gcal_rt", d.rt);
+    }
+    gcalSetAccess(d.access_token, d.expires_in);
+    gcalApplyToken(d.access_token);
+  } catch (err) {
+    toast(
+      `Google sign-in failed (${err.message}). Try "1-hour sign-in" instead.`,
+      7000,
+    );
+  }
+}
 
 // Audit fix: icon-only buttons had a `title` tooltip but no accessible name
 // (title isn't reliably read by screen readers and never appears on touch),
@@ -5028,14 +5494,141 @@ function initializeEditTimePickers(entryId) {
 // Mobile-only (≤700px): the sidebar form hides behind a floating + button
 // and slides in as a full-screen overlay. No-ops on desktop, where the
 // .mobile-open class has no effect (sidebar isn't position:fixed there).
+// Calendar mode (any width) reuses the same .mobile-open class: the form
+// becomes a left drawer opened from the topbar hamburger.
 function openMobileSidebar() {
+  closeCalSide();
   document.getElementById("sidebar").classList.add("mobile-open");
   document.body.classList.add("no-scroll");
+  syncDrawerScrim();
   document.getElementById("f-name")?.focus();
 }
 function closeMobileSidebar() {
   document.getElementById("sidebar").classList.remove("mobile-open");
   document.body.classList.remove("no-scroll");
+  syncDrawerScrim();
+}
+// Phone + Calendar mode: the overview column is itself a drawer.
+function openCalSide() {
+  document.getElementById("cal-side")?.classList.add("open");
+  syncDrawerScrim();
+}
+function closeCalSide() {
+  document.getElementById("cal-side")?.classList.remove("open");
+  syncDrawerScrim();
+}
+function closeDrawers() {
+  closeCalSide();
+  closeMobileSidebar();
+}
+function syncDrawerScrim() {
+  const open =
+    document.getElementById("sidebar")?.classList.contains("mobile-open") ||
+    document.getElementById("cal-side")?.classList.contains("open");
+  document.body.classList.toggle("drawer-open", !!open);
+}
+// Hamburger (Calendar mode only): desktop opens the New entry / Export drawer;
+// phone opens the overview drawer (the + button still opens the form).
+function toggleCalDrawer() {
+  if (window.innerWidth <= 700) {
+    const cs = document.getElementById("cal-side");
+    cs.classList.contains("open") ? closeCalSide() : openCalSide();
+  } else {
+    const sb = document.getElementById("sidebar");
+    sb.classList.contains("mobile-open")
+      ? closeMobileSidebar()
+      : openMobileSidebar();
+  }
+}
+
+// Calendar mode moves these existing controls into the overview column and
+// List mode puts them back exactly where they were (comment markers keep
+// each home position). Moving, not cloning, keeps every handler and state.
+const CAL_SIDE_SLOTS = [
+  ["stat-strip", "cs-stats"],
+  ["filter-bar", "cs-filters"],
+  ["search-input", "cs-search"],
+  ["sync-all-btn", "cs-search"],
+  ["select-mode-btn", "cs-arrange"],
+  ["sort-select", "cs-arrange"],
+  ["sort-dir-btn", "cs-arrange"],
+  ["view-toggle-btn", "cs-archive"],
+];
+const calSideHomes = {};
+function placeCalSide(on) {
+  document.body.classList.toggle("cal-side-on", on);
+  for (const [id, slotId] of CAL_SIDE_SLOTS) {
+    const el = document.getElementById(id);
+    const slot = document.getElementById(slotId);
+    if (!el || !slot) continue;
+    if (!calSideHomes[id]) {
+      const m = document.createComment("home:" + id);
+      el.parentNode.insertBefore(m, el);
+      calSideHomes[id] = m;
+    }
+    if (on) {
+      if (el.parentNode !== slot) slot.appendChild(el);
+    } else {
+      const m = calSideHomes[id];
+      if (m.nextSibling !== el) m.parentNode.insertBefore(el, m.nextSibling);
+    }
+  }
+  if (!on) {
+    closeCalSide();
+    // The desktop form drawer has no meaning outside Calendar mode.
+    if (window.innerWidth > 700) closeMobileSidebar();
+  }
+}
+
+// Month/Year summary for the period on screen: entries (active + archived,
+// same type filter + search as the calendar) whose START date falls in it.
+// Done = task ticked, or archived (events have no tick).
+function calSummaryHTML(calFilter) {
+  const prefix =
+    calView === "year"
+      ? String(calYear)
+      : calDateStr(calYear, calMonth, 1).slice(0, 7);
+  const label =
+    calView === "year" ? String(calYear) : CAL_MONTHS[calMonth] + " " + calYear;
+  const lbl = document.getElementById("cs-sum-label");
+  if (lbl) lbl.textContent = "Summary · " + label;
+  const inP = (e) => e.deadline && e.deadline.startsWith(prefix);
+  const rows = new Map();
+  let total = 0,
+    done = 0;
+  const add = (e, isDone) => {
+    const t = e.type || "No type";
+    const r = rows.get(t) || { n: 0, done: 0 };
+    r.n++;
+    if (isDone) r.done++;
+    rows.set(t, r);
+    total++;
+    if (isDone) done++;
+  };
+  entries
+    .filter(calFilter)
+    .filter(inP)
+    .forEach((e) => add(e, e.syncMode === "task" && !!e.completed));
+  archived
+    .filter(calFilter)
+    .filter(inP)
+    .forEach((e) => add(e, true));
+  if (!total)
+    return `<div class="cs-sum-empty">Nothing scheduled in ${esc(label)}.</div>`;
+  const list = [...rows.entries()].sort(
+    (a, b) => b[1].n - a[1].n || a[0].localeCompare(b[0]),
+  );
+  return (
+    `<div class="cs-sum-total" title="Done = task ticked, or entry archived"><b>${total}</b> scheduled · <b>${done}</b> done</div><div class="cs-sum-rows">` +
+    list
+      .map(([t, r]) => {
+        const c = esc(typeColors[t] || "var(--accent)");
+        const pct = Math.round((r.done / r.n) * 100);
+        return `<div class="cs-sum-row" title="${esc(t)}: ${r.done} of ${r.n} done"><span class="cs-sum-dot" style="background:${c}"></span><span class="cs-sum-name">${esc(t)}</span><span class="cs-sum-num">${r.done}/${r.n}</span><span class="cs-sum-bar"><i style="width:${pct}%;background:${c}"></i></span></div>`;
+      })
+      .join("") +
+    `</div>`
+  );
 }
 
 function setSyncMode(mode) {
@@ -5845,6 +6438,7 @@ function toggleSelectMode() {
   const btn = document.getElementById("select-mode-btn");
   const list = document.getElementById("entries-list");
   const bar = document.getElementById("bulk-bar");
+  document.body.classList.toggle("selecting", selectMode);
   if (selectMode) {
     btn.style.background = "var(--accent)";
     btn.style.color = "var(--accent-text)";
@@ -5866,6 +6460,13 @@ function toggleEntrySelect(id) {
   if (selectedIds.has(id)) selectedIds.delete(id);
   else selectedIds.add(id);
   updateBulkBar();
+  if (viewLayout === "calendar" && viewMode === "active") {
+    render();
+    // Keep the "+N more" pop-up open and refreshed while ticking inside it.
+    if (document.getElementById("cal-day-modal").classList.contains("open"))
+      openCalDay(calDragPopupDs);
+    return;
+  }
   const card = document.getElementById("card-" + id);
   if (card) {
     const cb = card.querySelector(".entry-checkbox");
@@ -5876,7 +6477,10 @@ function toggleEntrySelect(id) {
 
 function updateBulkBar() {
   const count = selectedIds.size;
-  document.getElementById("bulk-count").textContent = `${count} selected`;
+  document.getElementById("bulk-count").textContent =
+    viewLayout === "calendar" && viewMode === "active"
+      ? `${count} selected · click entries to tick them, or drag a ticked one onto a day to move them all there`
+      : `${count} selected`;
 }
 
 async function bulkDelete(confirmed) {
@@ -6727,6 +7331,17 @@ function render() {
   // so CSS hides them with visibility (space kept) — the chip area, search
   // box and everything below stay put on every breakpoint.
   document.body.classList.toggle("cal-tools", calMode);
+  // dev v5: one layout for both views — the side column and the menu-button
+  // drawer stay put; only the main area swaps between calendar and list.
+  placeCalSide(true);
+  const sortSel = document.getElementById("sort-select");
+  if (sortSel) sortSel.title = calMode ? "Sorting applies to List view" : "";
+  const sumFilter = (e) =>
+    (selectedFilterTypes.length === 0 ||
+      selectedFilterTypes.includes(e.type)) &&
+    matchesSearch(e, searchQuery);
+  const sumEl = document.getElementById("cal-summary");
+  if (sumEl) sumEl.innerHTML = calSummaryHTML(sumFilter);
   // Mobile + button: adding is disabled while viewing the Archive
   const fabEl = document.getElementById("fab-add");
   if (fabEl) fabEl.style.display = viewMode === "archive" ? "none" : "";
@@ -6747,7 +7362,7 @@ function render() {
     const msg =
       viewMode === "archive"
         ? "No archived entries."
-        : "No entries yet.<br>Add your first task using the form.";
+        : "No entries yet.<br>Add one from the menu button at the top left.";
     const icon = viewMode === "archive" ? "🗄️" : "📋";
     list.innerHTML = `<div class="empty-state"><div class="empty-icon">${icon}</div><p>${msg}</p></div>`;
     return;
@@ -6982,7 +7597,7 @@ function esc(s) {
 function setViewLayout(mode) {
   if (viewLayout === mode) return;
   viewLayout = mode;
-  if (selectMode) toggleSelectMode(); // bulk select is a list-only concept
+  // Select mode and its ticks carry over: both views can select (dev v5).
   // An open inline edit can't survive the switch — clear it, or its stale
   // editingId suppresses every sync-driven re-render in calendar mode and
   // the abandoned card resurrects when switching back.
@@ -7041,6 +7656,11 @@ function calSetYear(y) {
 function calSetCalView(v) {
   calView = v;
   localStorage.setItem("wl2_cal_view", v);
+  render();
+}
+function calToggleYearArchived() {
+  calYearArchived = !calYearArchived;
+  localStorage.setItem("wl2_cal_year_arch", calYearArchived ? "1" : "0");
   render();
 }
 function calOpenMonth(m) {
@@ -7133,7 +7753,7 @@ function calChipHTML(e) {
   if (!isTask && !e.time) {
     // All-day event → solid band
     const fg = color ? calTextOn(color) : "var(--accent-text)";
-    return `<span class="cal-chip${overdue ? " overdue" : ""}${arch ? " arch" : ""}" role="button" tabindex="0" title="${esc(e.name)}" onclick="event.stopPropagation();openCalEntry(${e.id})" style="background:${esc(swatch)};color:${fg};"><span class="cal-chip-name">${esc(e.name)}</span></span>`;
+    return `<span class="cal-chip${overdue ? " overdue" : ""}${arch ? " arch" : ""}${calSelCls(e, arch)}" role="button" tabindex="0" title="${esc(e.name)}"${calDragAttr(e, arch)} onclick="event.stopPropagation();calEntryClick(${e.id})" style="background:${esc(swatch)};color:${fg};"><span class="cal-chip-name">${esc(e.name)}</span></span>`;
   }
 
   const t = e.time
@@ -7144,7 +7764,7 @@ function calChipHTML(e) {
       ? `<span class="cal-chip-task" style="color:${esc(swatch)};cursor:default;">${e.completed ? "✓" : ""}</span>`
       : `<span class="cal-chip-task" role="button" tabindex="0" aria-label="Toggle done" style="color:${esc(swatch)};" onclick="event.stopPropagation();toggleTaskDone(${e.id})" title="${e.completed ? "Mark as not done" : "Mark as done"}">${e.completed ? "✓" : ""}</span>`
     : `<span class="cal-chip-dot" style="background:${esc(swatch)};"></span>`;
-  return `<span class="cal-chip plain${overdue ? " overdue" : ""}${e.completed ? " done" : ""}${arch ? " arch" : ""}" role="button" tabindex="0" title="${esc(e.name)}" onclick="event.stopPropagation();openCalEntry(${e.id})">${marker}${t}<span class="cal-chip-name">${esc(e.name)}</span></span>`;
+  return `<span class="cal-chip plain${overdue ? " overdue" : ""}${e.completed ? " done" : ""}${arch ? " arch" : ""}${calSelCls(e, arch)}" role="button" tabindex="0" title="${esc(e.name)}"${calDragAttr(e, arch)} onclick="event.stopPropagation();calEntryClick(${e.id})">${marker}${t}<span class="cal-chip-name">${esc(e.name)}</span></span>`;
 }
 
 function renderCalendar() {
@@ -7161,7 +7781,8 @@ function renderCalendar() {
   const dated = visible.filter((e) => e.deadline);
   const undatedCount = visible.length - dated.length;
   // Archived entries appear in the MONTH grid as struck-through ghosts
-  // (year view stays active-only — its colour dots are a planning overview).
+  // (year view shows them as faded rings, switchable, so the solid dots stay
+  // a planning overview).
   const archDated = archived.filter(calFilter).filter((e) => e.deadline);
   calArchIdSet = new Set(archDated.map((e) => e.id));
 
@@ -7202,12 +7823,13 @@ function renderCalendar() {
         <button class="sync-mode-btn${calView === "month" ? " active" : ""}" onclick="calSetCalView('month')" style="padding:4px 12px;white-space:nowrap;">Month</button>
         <button class="sync-mode-btn${calView === "year" ? " active" : ""}" onclick="calSetCalView('year')" style="padding:4px 12px;white-space:nowrap;">Year</button>
       </div>
+      <button class="btn btn-sm cal-arch-toggle${calYearArchived ? " active" : ""}" onclick="calToggleYearArchived()" aria-pressed="${calYearArchived}" title="Show archived entries as faded rings in the Year view" style="${calView === "year" ? "" : "visibility:hidden;"}">Archived</button>
       ${undatedCount ? `<span class="cal-undated" role="button" tabindex="0" onclick="setViewLayout('list')">${undatedCount} undated ${undatedCount === 1 ? "entry" : "entries"} — view in list</span>` : ""}
     </div>`;
 
   html +=
     calView === "year"
-      ? calYearHTML(dated)
+      ? calYearHTML(dated, calYearArchived ? archDated : [])
       : calMonthHTML(dated.concat(archDated), list.clientHeight);
   html += `</div>`;
   const prevYearScroll = list.querySelector(".cal-year-grid")?.scrollTop || 0;
@@ -7335,7 +7957,7 @@ function calMonthHTML(dated, listHeight) {
             daySingles.length <= fitAll ? fitAll : Math.max(0, fitAll - 1);
           const chips = daySingles.slice(0, maxChips);
           const more = daySingles.length - chips.length;
-          return `<div class="cal-day${other ? " other-month" : ""}" role="button" tabindex="0" aria-label="${fmtDate(day.ds)}" onclick="calDayClick('${day.ds}')" style="padding-top:${28 + dayBarArea[i]}px;">
+          return `<div class="cal-day${other ? " other-month" : ""}" role="button" tabindex="0" aria-label="${fmtDate(day.ds)}" data-ds="${day.ds}" onclick="calDayClick('${day.ds}')" style="padding-top:${28 + dayBarArea[i]}px;">
           <span class="cal-day-num${day.ds === todayStr ? " today" : ""}" role="button" tabindex="0" onclick="event.stopPropagation();openCalDay('${day.ds}')" title="Show everything on this day">${day.d}</span>
           ${chips.map(calChipHTML).join("")}
           ${more > 0 ? `<span class="cal-more" role="button" tabindex="0" onclick="event.stopPropagation();openCalDay('${day.ds}')">+${more} more</span>` : ""}
@@ -7349,7 +7971,7 @@ function calMonthHTML(dated, listHeight) {
           const bg = color || "var(--accent)";
           const fg = color ? calTextOn(color) : "var(--accent-text)";
           const arch = calArchIdSet.has(b.e.id);
-          return `<div class="cal-bar${b.contL ? " cont-l" : ""}${b.contR ? " cont-r" : ""}${arch ? " arch" : ""}" role="button" tabindex="0" onclick="openCalEntry(${b.e.id})" title="${esc(b.e.name)}" style="left:calc(${b.s}/7*100% + 3px);width:calc(${b.en - b.s + 1}/7*100% - 6px);top:${28 + b.lane * 24}px;background:${esc(bg)};color:${fg};">${esc(b.e.name)}</div>`;
+          return `<div class="cal-bar${b.contL ? " cont-l" : ""}${b.contR ? " cont-r" : ""}${arch ? " arch" : ""}${calSelCls(b.e, arch)}" role="button" tabindex="0"${calDragAttr(b.e, arch)} onclick="calEntryClick(${b.e.id})" title="${esc(b.e.name)}" style="left:calc(${b.s}/7*100% + 3px);width:calc(${b.en - b.s + 1}/7*100% - 6px);top:${28 + b.lane * 24}px;background:${esc(bg)};color:${fg};">${esc(b.e.name)}</div>`;
         })
         .join("") +
       `</div></div>`;
@@ -7362,7 +7984,7 @@ function calMonthHTML(dated, listHeight) {
 // GCal-style year overview: 12 mini months, days with entries get a solid
 // circle in the colour of their highest-ranked type (the user's arranged
 // type order decides which type wins when a day has several).
-function calYearHTML(dated) {
+function calYearHTML(dated, archDated) {
   const orderIdx = {};
   allTypes().forEach((t, i) => (orderIdx[t] = i));
   const dayType = {}; // ds -> {idx, color}
@@ -7383,6 +8005,31 @@ function calYearHTML(dated) {
     }
   });
 
+  // Archived entries: faded ring per day, only where no active dot exists.
+  const archDay = {}; // ds -> {idx, color, n}
+  (archDated || []).forEach((e) => {
+    const color = typeColors[e.type] || null;
+    const idx = e.type in orderIdx ? orderIdx[e.type] : 999;
+    const endDs =
+      e.deadlineEnd && e.deadlineEnd > e.deadline ? e.deadlineEnd : e.deadline;
+    let d = new Date(e.deadline + "T00:00");
+    if (d < yearStart) d = new Date(yearStart);
+    let stop = new Date(endDs + "T00:00");
+    if (stop > yearEnd) stop = new Date(yearEnd);
+    for (; d <= stop; d.setDate(d.getDate() + 1)) {
+      const ds = calDateStr(d.getFullYear(), d.getMonth(), d.getDate());
+      const a = archDay[ds];
+      if (!a) archDay[ds] = { idx, color, n: 1 };
+      else {
+        a.n++;
+        if (idx < a.idx) {
+          a.idx = idx;
+          a.color = color;
+        }
+      }
+    }
+  });
+
   const todayStr = today();
   let out = '<div class="cal-year-grid">';
   for (let m = 0; m < 12; m++) {
@@ -7397,12 +8044,17 @@ function calYearHTML(dated) {
     for (let d = 1; d <= dim; d++) {
       const ds = calDateStr(calYear, m, d);
       const t = dayType[ds];
+      const a = !t ? archDay[ds] : null;
       const style = t
         ? t.color
           ? ` style="background:${esc(t.color)};color:${calTextOn(t.color)};"`
           : ` style="background:var(--accent);color:var(--accent-text);"`
-        : "";
-      out += `<div class="cal-mini-day${ds === todayStr ? " today" : ""}" role="button" tabindex="0"${style} onclick="calOpenDayFromYear('${ds}')" title="${fmtDate(ds)}">${d}</div>`;
+        : a
+          ? ` style="--ring:${a.color ? esc(a.color) : "var(--accent)"};"`
+          : "";
+      const aCount = archDay[ds]?.n || 0;
+      const tip = fmtDate(ds) + (aCount ? ` · ${aCount} archived` : "");
+      out += `<div class="cal-mini-day${ds === todayStr ? " today" : ""}${a ? " arch" : ""}" role="button" tabindex="0"${style} onclick="calOpenDayFromYear('${ds}')" title="${tip}">${d}</div>`;
     }
     out += `</div></div>`;
   }
@@ -7478,7 +8130,177 @@ function calQuickAddSubmit() {
   commitNewEntry(entry); // sidebar form and any draft in it stay untouched
 }
 
+// ── Calendar drag to move (desktop) ──────────────────────────────────────────
+// Active entries only. Dropping on a day shifts the entry by the number of
+// days between the grabbed day and the drop day, so a multi-day bar keeps
+// its length whichever part was grabbed. Archived ghosts, Year view and
+// touch screens are excluded (HTML5 drag does not fire on touch).
+let calDrag = null; // { id, grabDs }
+// Select mode in the calendar: a click ticks/unticks instead of opening.
+function calSelCls(e, arch) {
+  return selectMode && !arch && selectedIds.has(e.id) ? " sel" : "";
+}
+function calEntryClick(id, fromPopup) {
+  if (selectMode && entries.some((x) => x.id === id)) {
+    toggleEntrySelect(id);
+    return;
+  }
+  if (fromPopup) closeCalDay();
+  openCalEntry(id);
+}
+function calDragAttr(e, arch) {
+  if (arch) return "";
+  return ` draggable="true" ondragstart="calDragStart(event,${e.id})" ondragend="calDragEnd()"`;
+}
+function calDayDiff(a, b) {
+  const [y1, m1, d1] = a.split("-").map(Number);
+  const [y2, m2, d2] = b.split("-").map(Number);
+  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
+}
+function calAddDays(ds, n) {
+  const [y, m, d] = ds.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + n));
+  return dt.toISOString().slice(0, 10);
+}
+// Which day cell is under the pointer. elementsFromPoint looks through the
+// bar layer, which sits above the cells (bars span several days).
+function calCellAt(x, y) {
+  for (const el of document.elementsFromPoint(x, y)) {
+    if (el.classList?.contains("cal-day") && el.dataset.ds) return el;
+  }
+  return null;
+}
+function calDsAt(x, y) {
+  for (const el of document.elementsFromPoint(x, y)) {
+    if (el.classList?.contains("cal-day") && el.dataset.ds) return el.dataset.ds;
+  }
+  return null;
+}
+function calDragStart(ev, id) {
+  const e = entries.find((x) => x.id === id);
+  if (!e) return;
+  ev.stopPropagation();
+  const inPopup = !!ev.target.closest?.("#cal-day-modal");
+  // Grabbed day: the cell under the pointer for grid chips/bars; for the
+  // day popup it is the day the popup shows.
+  let grabDs = inPopup
+    ? calDragPopupDs
+    : calDsAt(ev.clientX, ev.clientY) || e.deadline;
+  if (e.deadlineEnd && e.deadlineEnd > e.deadline) {
+    if (grabDs < e.deadline) grabDs = e.deadline;
+    if (grabDs > e.deadlineEnd) grabDs = e.deadlineEnd;
+  } else grabDs = e.deadline;
+  calDrag = { id, grabDs };
+  ev.dataTransfer.effectAllowed = "move";
+  ev.dataTransfer.setData("text/plain", String(id));
+  // After the drag image is taken (DOM changes inside dragstart can cancel it).
+  setTimeout(() => document.body.classList.add("cal-dragging"), 0);
+  // Let the popup get out of the way so the grid is reachable.
+  if (inPopup) setTimeout(closeCalDay, 0);
+}
+function calDragEnd() {
+  calDrag = null;
+  document.body.classList.remove("cal-dragging");
+  document
+    .querySelectorAll(".cal-day.drop-target")
+    .forEach((d) => d.classList.remove("drop-target"));
+}
+function calMoveEntry(id, newStart, newEnd) {
+  const e = entries.find((x) => x.id === id);
+  if (!e) return;
+  e.deadline = newStart;
+  if (e.deadlineEnd) e.deadlineEnd = newEnd || "";
+  touchEntry(e);
+  if (gcalToken) {
+    if (e.syncMode === "task") {
+      if (e.gcalTaskId) patchGTask(e, true);
+    } else if (e.gcalEventId) patchGCal(e, true);
+  }
+  save();
+  render();
+}
+document.addEventListener("dragover", (ev) => {
+  if (!calDrag) return;
+  const cell = calCellAt(ev.clientX, ev.clientY);
+  document.querySelectorAll(".cal-day.drop-target").forEach((d) => {
+    if (d !== cell) d.classList.remove("drop-target");
+  });
+  if (!cell) return;
+  ev.preventDefault();
+  ev.dataTransfer.dropEffect = "move";
+  cell.classList.add("drop-target");
+});
+document.addEventListener("drop", (ev) => {
+  if (!calDrag) return;
+  const cell = calCellAt(ev.clientX, ev.clientY);
+  const { id, grabDs } = calDrag;
+  calDragEnd();
+  if (!cell) return;
+  ev.preventDefault();
+  const e = entries.find((x) => x.id === id);
+  if (!e) return;
+  // Select mode: dragging a ticked entry brings every ticked entry to the
+  // drop day (each starts there; multi-day ones keep their length).
+  if (selectMode && selectedIds.has(id) && selectedIds.size > 1) {
+    calMoveGroup([...selectedIds], cell.dataset.ds);
+    return;
+  }
+  const shift = calDayDiff(grabDs, cell.dataset.ds);
+  if (!shift) return;
+  const before = { s: e.deadline, en: e.deadlineEnd || "" };
+  const s = calAddDays(e.deadline, shift);
+  const en = e.deadlineEnd ? calAddDays(e.deadlineEnd, shift) : "";
+  calMoveEntry(id, s, en);
+  toastWithUndo(`Moved “${e.name}” to ${fmtDate(s)}.`, () => {
+    calMoveEntry(id, before.s, before.en);
+    toast("Move undone.");
+  });
+});
+
+function calMoveGroup(ids, ds) {
+  const before = [];
+  ids.forEach((id) => {
+    const e = entries.find((x) => x.id === id);
+    if (!e || !e.deadline) return;
+    before.push({ id, s: e.deadline, en: e.deadlineEnd || "" });
+  });
+  const apply = (list) => {
+    list.forEach(({ id, s, en }) => {
+      const e = entries.find((x) => x.id === id);
+      if (!e) return;
+      e.deadline = s;
+      if (e.deadlineEnd) e.deadlineEnd = en || "";
+      touchEntry(e);
+      if (gcalToken) {
+        if (e.syncMode === "task") {
+          if (e.gcalTaskId) patchGTask(e, true);
+        } else if (e.gcalEventId) patchGCal(e, true);
+      }
+    });
+    save();
+    render();
+  };
+  const after = before.map(({ id, s, en }) => ({
+    id,
+    s: ds,
+    en: en ? calAddDays(ds, calDayDiff(s, en)) : "",
+  }));
+  const moved = after.filter((a, i) => a.s !== before[i].s).length;
+  if (selectMode) toggleSelectMode();
+  if (!moved) return;
+  apply(after);
+  toastWithUndo(
+    `Moved ${before.length} ${before.length === 1 ? "entry" : "entries"} to ${fmtDate(ds)}.`,
+    () => {
+      apply(before);
+      toast("Move undone.");
+    },
+  );
+}
+
+let calDragPopupDs = null;
 function openCalDay(ds) {
+  calDragPopupDs = ds;
   const items = calDayEntries(ds);
   document.getElementById("cal-day-title").textContent = fmtDate(ds);
   document.getElementById("cal-day-body").innerHTML = items.length
@@ -7490,7 +8312,7 @@ function openCalDay(ds) {
           const t = e.time
             ? `<span class="cal-day-item-time">${fmtTime(e.time)}${e.timeTo ? "–" + fmtTime(e.timeTo) : ""}</span>`
             : "";
-          return `<div class="cal-day-item${arch ? " arch" : ""}" role="button" tabindex="0" onclick="closeCalDay();openCalEntry(${e.id})"><span class="cal-day-dot" style="background:${esc(color)};"></span><span class="cal-day-item-name">${esc(e.name)}</span>${t}</div>`;
+          return `<div class="cal-day-item${arch ? " arch" : ""}${calSelCls(e, arch)}" role="button" tabindex="0"${calDragAttr(e, arch)} onclick="calEntryClick(${e.id},true)"><span class="cal-day-dot" style="background:${esc(color)};"></span><span class="cal-day-item-name">${esc(e.name)}</span>${t}</div>`;
         })
         .join("")
     : '<p style="font-size:13px;color:var(--text3);">Nothing on this day.</p>';
@@ -8412,8 +9234,9 @@ function openGCalModal() {
     } else {
       statusEl.style.color = "var(--success)";
       statusEl.style.background = "var(--success-bg)";
-      statusEl.innerHTML =
-        "<strong>✓ Google Calendar is connected.</strong> New entries with a deadline sync automatically.";
+      statusEl.innerHTML = gcalRT
+        ? "<strong>✓ Google Calendar is connected.</strong> Stays signed in: the connection renews itself."
+        : "<strong>✓ Google Calendar is connected.</strong> New entries with a deadline sync automatically. This sign-in lasts 1 hour; Reconnect to stay signed in.";
     }
     document.getElementById("gcal-modal-actions").innerHTML =
       `<button class="btn" onclick="closeGCalModal()">Close</button><button class="btn" onclick="gcalDisconnect()" style="color:var(--danger);">Disconnect</button><button class="btn btn-primary" onclick="gcalAuthorise()">Reconnect</button>`;
@@ -8421,7 +9244,11 @@ function openGCalModal() {
   } else {
     document.getElementById("gcal-client-id").value = gcalClientId;
     document.getElementById("gcal-modal-actions").innerHTML =
-      `<button class="btn" onclick="closeGCalModal()">Cancel</button><button class="btn btn-primary" onclick="gcalAuthorise()">Authorise with Google</button>`;
+      `<button class="btn" onclick="closeGCalModal()">Cancel</button>` +
+      (gcalCodeFlowAvailable()
+        ? `<button class="btn" onclick="gcalAuthorise(true)" title="Older sign-in that expires after 1 hour. Use only if the normal sign-in fails.">1-hour sign-in</button>`
+        : "") +
+      `<button class="btn btn-primary" onclick="gcalAuthorise()">Authorise with Google</button>`;
   }
   document.getElementById("gcal-modal").classList.add("open");
 }
@@ -8439,6 +9266,13 @@ document
   });
 
 function gcalDisconnect() {
+  if (gcalRT)
+    gcalNativeFetch(GAUTH_URL + "/revoke", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rt: gcalRT }),
+    }).catch(() => {});
+  gcalForgetRenewal();
   gcalToken = null;
   localStorage.removeItem("wl2_gcal_token");
   clearGCalExpired();
@@ -8449,7 +9283,7 @@ function gcalDisconnect() {
   toast("Google Calendar disconnected.");
 }
 
-function gcalAuthorise() {
+function gcalAuthorise(legacy) {
   // When reconnecting from the connected state, the setup section (with the
   // Client ID field) is hidden — fall back to the saved Client ID instead.
   const cidInput = document.getElementById("gcal-client-id");
@@ -8467,8 +9301,19 @@ function gcalAuthorise() {
   const scope = encodeURIComponent(
     "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/tasks https://www.googleapis.com/auth/drive.appdata",
   );
-  const redirect = encodeURIComponent("https://famelx.github.io/Work-Log/");
-  const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(cid)}&redirect_uri=${redirect}&response_type=token&scope=${scope}&prompt=consent`;
+  let authUrl;
+  if (!legacy && gcalCodeFlowAvailable()) {
+    // Long-lived: Google returns a one-time code to THIS site's address;
+    // the Worker swaps it for a renewable token. `state` ties the reply to
+    // this request.
+    const state =
+      "wl" + Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
+    localStorage.setItem("wl2_gcal_oauth_state", state);
+    authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(cid)}&redirect_uri=${encodeURIComponent(gcalRedirectUri())}&response_type=code&access_type=offline&prompt=consent&include_granted_scopes=true&scope=${scope}&state=${state}`;
+  } else {
+    const redirect = encodeURIComponent("https://famelx.github.io/Work-Log/");
+    authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(cid)}&redirect_uri=${redirect}&response_type=token&scope=${scope}&prompt=consent`;
+  }
   const popup = window.open(authUrl, "gcal_oauth", "width=520,height=620");
   // The popup will auto-send the token back via postMessage; show the manual
   // paste box only as a fallback in case the popup can't reach us.
@@ -9009,7 +9854,7 @@ async function deleteFromGTask(entry, silent = false) {
 // id, newest effective timestamp wins per entry; tombstones (permanent
 // deletes) kill an entry everywhere unless it was edited after the delete.
 // Theme/UI settings deliberately NOT synced (per-device preference).
-const SYNC_NS = "wl2_"; 
+const SYNC_NS = "wl2_"; // becomes 'wl2_' via the production promotion transform
 const SYNC_FILE_NAME =
   SYNC_NS === "wl2_" ? "worklog-sync.json" : "worklog-dev-sync.json";
 let tombstones = JSON.parse(localStorage.getItem("wl2_tombstones") || "[]"); // [{id, ts}]
@@ -9855,9 +10700,22 @@ function saveSettings() {
 // ── Changelog ──────────────────────────────────────────────────────────────
 const CHANGELOG = [
   {
+    version: "v3.0",
+    date: "December 6, 2026",
+    latest: true,
+    items: [
+      "New layout: Calendar and List now share one side column (totals, summary, filters, search, Select, Sort, View Archive), and New entry opens from the menu button in both views",
+      "New summary for the month or year you are looking at, with ‹ › arrows to change period",
+      "Drag an entry to another day in the Month calendar to move it, with Undo",
+      "Select works in Calendar view: tick entries on any days, then Move, Archive or Delete them together, or drag one ticked entry to a day to move them all",
+      "Google Calendar now stays connected: sign in once and it renews itself instead of expiring every hour. Disconnect fully removes Work Log's access. A \"1-hour sign-in\" is kept as a fallback",
+      "Calendar entries show an outline when the mouse is over them, so you can see exactly which one you will open, tick or drag (red for overdue)",
+    ],
+  },
+  {
     version: "v2.1.1",
     date: "September 30, 2026",
-    latest: true,
+    latest: false,
     items: [
       "Fixed: entries could appear twice on Google Calendar — reconnecting (or a sign-in delivered twice) could run two syncs at once, and a lost reply from Google could trigger a second create. Each entry is now pushed one at a time, tagged, and looked up before creating",
       "Fixed: an entry whose Google event was deleted in Google Calendar never came back, even after editing — reconnecting now checks each upcoming entry's event and recreates any that are gone",
@@ -10825,6 +11683,7 @@ const ESC_LAYERS = [
   ["due-modal", () => closeDueModal()],
   ["trash-overlay", () => closeTrash()],
   ["settings-overlay", () => closeSettings()],
+  ["cal-side", () => closeCalSide()],
   ["sidebar", () => closeMobileSidebar()],
 ];
 function topOpenLayer() {
