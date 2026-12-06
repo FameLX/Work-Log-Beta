@@ -1,4 +1,4 @@
-<!-- Work Log DEV v8 --><!doctype html>
+<!-- Work Log DEV v9 --><!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -3322,7 +3322,7 @@
             onclick="openChangelog()"
             style="cursor: pointer; text-decoration: none; user-select: none"
             title="View changelog"
-            >/ v8</span
+            >/ v9</span
           >
         </div>
         <div class="topbar-spacer"></div>
@@ -9342,7 +9342,7 @@ function gcalAuthorise(legacy) {
   gcalClientId = cid;
   localStorage.setItem("wl2dev_gcal_client_id", cid);
   const scope = encodeURIComponent(
-    "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/tasks https://www.googleapis.com/auth/drive.appdata",
+    "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/tasks https://www.googleapis.com/auth/drive.appdata",
   );
   let authUrl;
   if (!legacy && gcalCodeFlowAvailable()) {
@@ -10743,9 +10743,17 @@ function saveSettings() {
 // ── Changelog ──────────────────────────────────────────────────────────────
 const CHANGELOG = [
   {
+    version: "v9",
+    date: "December 6, 2026",
+    latest: true,
+    items: [
+      "Test: Google sign-in now also asks to read your calendar colour list, so the Settings colour picker can show Google's new colours. Reconnect Google Calendar once to approve it",
+    ],
+  },
+  {
     version: "v8",
     date: "December 5, 2026",
-    latest: true,
+    latest: false,
     items: [
       "Fix: overdue entries with a time, and overdue tasks, now show a red outline when the mouse is over them",
     ],
