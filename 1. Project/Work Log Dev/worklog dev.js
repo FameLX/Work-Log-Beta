@@ -4456,7 +4456,7 @@ function gcalAuthorise(legacy) {
   gcalClientId = cid;
   localStorage.setItem("wl2dev_gcal_client_id", cid);
   const scope = encodeURIComponent(
-    "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/tasks https://www.googleapis.com/auth/drive.appdata",
+    "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/tasks https://www.googleapis.com/auth/drive.appdata",
   );
   let authUrl;
   if (!legacy && gcalCodeFlowAvailable()) {
@@ -5857,9 +5857,17 @@ function saveSettings() {
 // ── Changelog ──────────────────────────────────────────────────────────────
 const CHANGELOG = [
   {
-    version: "v9",
+    version: "v10",
     date: "December 6, 2026",
     latest: true,
+    items: [
+      "Undo the v9 test: Google sign-in no longer asks to read your calendar colour list (Google's API still only offers the original 11 colours)",
+    ],
+  },
+  {
+    version: "v9",
+    date: "December 6, 2026",
+    latest: false,
     items: [
       "Test: Google sign-in now also asks to read your calendar colour list, so the Settings colour picker can show Google's new colours. Reconnect Google Calendar once to approve it",
     ],
